@@ -397,3 +397,32 @@ fait que l'onglet n'était pas au premier plan dans le panneau de prévisualisat
 benchmark synchrone direct du coût O(N²) des trois boucles de collisions
 combinées (3×100 particules) donne environ 0,02 ms par image combinée, très
 loin du budget de 16,7 ms pour 60 fps — aucun problème de performance réel.
+
+*Ajout du 2026-11-26 (suite) : retour utilisateur après une première
+relecture. Trois changements dans `js/atelier-5.js` : (1) simulation 1, les
+barres « U mesurée / U attendue » deviennent « U mesurée / T mesurée »
+(fonction `updateUTBars` partagée avec la simulation 3) ; (2) simulation 3,
+remplacement complet du modèle d'injection instantanée par clic (« +Q ») par
+un dispositif à puissance constante (`POWER_PER_FRAME`) que l'élève
+démarre/arrête lui-même (`toggleRun3`), ce qui fixe la durée du cycle et
+donc Q = puissance × durée ; une résistance en zigzag (`drawResistor`) est
+dessinée au centre de l'enceinte, colorée seulement pendant le transfert
+(rouge chauffage / bleu refroidissement, noire = fond sinon) ; (3)
+l'affichage ponctuel de $C_v^{mesuré}$ (jugé par l'utilisateur comme n'ayant
+pas de sens à l'instant présent) est remplacé par un graphe Q en fonction de
+ΔT (`drawGraph3`, axes à échelle fixe comme partout ailleurs dans ce
+module) où chaque cycle démarrer→arrêter ajoute un point ; une droite
+pointillée Q = N·ΔT (théorique) sert de référence visuelle — c'est
+l'alignement des points sur cette droite, pas un nombre isolé, qui constitue
+la mesure de $C_v$. L'historique des points (`STATE.atelier5.sim3Points`)
+est désormais persisté (contrairement aux particules, toujours
+réinitialisées à chaque montage) : un piège initial — appeler la même
+fonction `initSim3()` au montage ET au clic sur « Réinitialiser » — aurait
+effacé le graphe à chaque ouverture de l'atelier ; corrigé en séparant
+`resetParticles3()` (montage, ne touche pas à l'historique) de `initSim3()`
+(bouton, efface aussi l'historique). Vérifié en session : un cycle de
+chauffage et un cycle de refroidissement produisent chacun un point proche
+de la droite théorique (le premier point, issu d'un cycle très long dans ce
+test, sort de l'échelle fixe du graphe et se retrouve visuellement « coincé
+au coin » de l'axe — comportement attendu d'un axe à échelle fixe, pas un
+bogue) ; 149/149 tests toujours au vert.*

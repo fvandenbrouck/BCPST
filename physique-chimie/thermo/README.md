@@ -152,9 +152,10 @@ collisions élastiques que les ateliers 0 et 4). Trois simulations
 indépendantes, chacune donnant un rôle différent à T :
 
 1. **Compression à T fixée** — un thermostat impose ⟨v²⟩ = 2T à chaque image
-   (T est un réglage, comme dans l'atelier 0) : on vérifie que U mesurée
-   (Σ ½mv²) reste égale à U attendue (N·T) quel que soit le réglage
-   Volume/N — U ne dépend que de T (première loi de Joule).
+   (T est un réglage, comme dans l'atelier 0) : deux barres horizontales à
+   échelle fixe, U mesurée (Σ ½mv²) et T mesurée, permettent de vérifier que
+   U ne bouge pas quand on change Volume/N tant que la barre T reste à la
+   même hauteur — U ne dépend que de T (première loi de Joule).
 2. **Détente de Joule–Gay-Lussac** — aucun thermostat : T n'est plus un
    réglage mais une grandeur mesurée. Une cloison fixe (pas un piston : elle
    ne bouge pas) sépare initialement le gaz du vide ; en la retirant, aucun
@@ -162,11 +163,17 @@ indépendantes, chacune donnant un rôle différent à T :
    juste avant et après l'ouverture sont affichées côte à côte pour confirmer
    ΔU = 0.
 3. **Chauffage isochore (calorimétrie)** — enceinte rigide sans piston
-   (W = 0 quoi qu'il arrive), un transfert thermique Q connu est injecté par
-   paliers et ΔT est mesurée sur l'ensemble des particules, d'où
-   $C_v^{mesuré} = Q/(N\Delta T)$, à comparer à la valeur théorique 2D (= 1).
-   Le texte souligne explicitement que c'est ΔU = Q qui s'applique ici (volume
-   fixé), et non ΔH = Q comme en calorimétrie usuelle à l'air libre (pression
+   (W = 0 quoi qu'il arrive). Une résistance, dessinée au centre de
+   l'enceinte (noire au repos, rouge pendant un chauffage, bleue pendant un
+   refroidissement), délivre une puissance **constante** et connue ; c'est
+   l'élève qui démarre et arrête le dispositif, donc qui fixe la durée du
+   cycle, et donc Q = puissance × durée réellement délivrée. Chaque cycle
+   ajoute un point (ΔT mesurée, Q) sur un graphe à échelle fixe, à comparer à
+   la droite théorique Q = N·ΔT (pente N, valeur 2D de C_v extensif) — la
+   mesure de C_v se lit dans l'alignement des points sur cette droite,
+   plutôt que dans un unique rapport Q/ΔT affiché en texte. Le texte
+   souligne explicitement que c'est ΔU = Q qui s'applique ici (volume fixé),
+   et non ΔH = Q comme en calorimétrie usuelle à l'air libre (pression
    fixée) — une distinction reprise dans le quizz.
 
 En 2D (2 degrés de liberté de translation), l'équipartition donne exactement

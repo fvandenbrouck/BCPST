@@ -17,18 +17,26 @@
  *     travail), l'enceinte reste isolée (aucun transfert thermique) : U
  *     mesurée après ouverture reste donc égale à U mesurée juste avant.
  *  3. Chauffage isochore (calorimétrie) : AUCUN thermostat non plus. Un
- *     transfert thermique Q, de valeur connue (comme un effet Joule de
- *     puissance et durée connues), est injecté par paliers ; la paroi est
- *     fixe (pas de piston, W = 0) donc ΔU = Q exactement. ΔT est mesurée sur
- *     l'ensemble des particules, d'où C_v mesuré = Q / (N·ΔT), à comparer à
- *     la valeur théorique 2D (= 1, en unités du simulateur).
+ *     dispositif (résistance) délivre une puissance CONSTANTE, connue, de
+ *     signe positif en chauffage et négatif en refroidissement ; c'est
+ *     l'élève qui démarre et arrête le dispositif, donc qui fixe la durée du
+ *     cycle — et donc Q = puissance × durée, réellement délivré. La paroi
+ *     est fixe (pas de piston, W = 0) donc ΔU = Q exactement. Chaque cycle
+ *     (démarrer → arrêter) ajoute un point (ΔT mesurée, Q) sur un graphe :
+ *     l'alignement des points sur la droite Q = N·ΔT (pente théorique 2D,
+ *     N = C_v extensif en unités du simulateur) est la mesure de C_v, plutôt
+ *     qu'un unique rapport Q/ΔT affiché en texte.
  */
 (function () {
   const N = 100;
   const R = 4;
   const DIM_W = 480, DIM_H = 260;
   const HIST_W = 300, HIST_H = 190, HIST_BINS = 14, HIST_VMAX = 8;
-  const Q_STEP = 20; // transfert thermique injecté par clic (u.a.) ; ΔT = Q_STEP / N par clic
+  const U_BAR_MAX = 400, T_BAR_MAX = 3.5; // échelles fixes des barres U mesurée / T
+  const POWER_PER_FRAME = 0.5; // puissance constante du dispositif (u.a. d'énergie par image), signée (+chauffage/−refroidissement)
+  const GRAPH_W = 300, GRAPH_H = 190;
+  const GRAPH_DT_MAX = 2.0; // échelle fixe de l'axe ΔT (u.a.)
+  const GRAPH_Q_MAX = 220; // échelle fixe de l'axe Q (u.a.) ; cohérente avec N = 100 (pente théorique Q = N·ΔT)
 
   function defaultInput() {
     return { T: 1.5, fraction: 1.0, predictions: { compression: null, detente: null, chauffage: null } };
@@ -112,11 +120,63 @@
     });
   }
 
+  // Dispositif de chauffage/refroidissement : zigzag de résistance dessiné au
+  // centre de l'enceinte, noir (couleur du fond) au repos, rouge pendant un
+  // chauffage, bleu pendant un refroidissement — jamais coloré en dehors du
+  // transfert thermique lui-même.
+  function drawResistor(ctx2d, w, h, mode) {
+    const color = mode === 'chauffage' ? '#D1453B' : mode === 'refroidissement' ? '#3B82C4' : '#1d1a14';
+    const cx = w / 2;
+    const zigTop = 36, zigBot = h - 36, segs = 7, amp = 11;
+    const segH = (zigBot - zigTop) / segs;
+    ctx2d.strokeStyle = color;
+    ctx2d.lineWidth = 3;
+    ctx2d.beginPath();
+    ctx2d.moveTo(cx, 0);
+    ctx2d.lineTo(cx, zigTop);
+    for (let i = 0; i < segs; i++) {
+      const y0 = zigTop + i * segH, y1 = y0 + segH;
+      const x = cx + (i % 2 === 0 ? amp : -amp);
+      ctx2d.lineTo(x, (y0 + y1) / 2);
+    }
+    ctx2d.lineTo(cx, zigBot);
+    ctx2d.lineTo(cx, h);
+    ctx2d.stroke();
+  }
+
+  // Met à jour la paire de barres horizontales U mesurée / T (échelles fixes
+  // U_BAR_MAX / T_BAR_MAX), partagée par les simulations 1 et 3.
+  function updateUTBars(mount, idSuffix, Um, Tm) {
+    const el = (sel) => mount.querySelector(sel);
+    const barU = el('#ei-bar-u-' + idSuffix), barT = el('#ei-bar-t-' + idSuffix);
+    if (barU) barU.style.width = Math.min(100, Math.max(0, Um / U_BAR_MAX * 100)) + '%';
+    if (barT) barT.style.width = Math.min(100, Math.max(0, Tm / T_BAR_MAX * 100)) + '%';
+    const txtU = el('#ei-txt-u-' + idSuffix), txtT = el('#ei-txt-t-' + idSuffix);
+    if (txtU) txtU.textContent = Um.toFixed(1);
+    if (txtT) txtT.textContent = Tm.toFixed(2);
+  }
+
+  function utBarsHtml(idSuffix) {
+    return `
+      <div class="gaz-mesure" style="flex-direction:column;">
+        <div style="width:100%;">
+          <p class="m-meta">U mesurée = Σ ½mv² : <span id="ei-txt-u-${idSuffix}">—</span> u.a.</p>
+          <div style="height:14px;border-radius:7px;background:var(--parchment-deep);"><div id="ei-bar-u-${idSuffix}" style="height:100%;border-radius:7px;background:var(--rust);width:0%;"></div></div>
+        </div>
+        <div style="width:100%;margin-top:8px;">
+          <p class="m-meta">T mesurée : <span id="ei-txt-t-${idSuffix}">—</span> u.a.</p>
+          <div style="height:14px;border-radius:7px;background:var(--parchment-deep);"><div id="ei-bar-t-${idSuffix}" style="height:100%;border-radius:7px;background:var(--moss);width:0%;"></div></div>
+        </div>
+      </div>`;
+  }
+
   function render(mount, ctx) {
     const { persist, STATE, Physics } = ctx;
     if (!STATE.atelier5.input) STATE.atelier5.input = defaultInput();
     if (!STATE.atelier5.quiz) STATE.atelier5.quiz = { index: 0, results: [] };
+    if (!STATE.atelier5.sim3Points) STATE.atelier5.sim3Points = [];
     const input = STATE.atelier5.input;
+    const points3 = STATE.atelier5.sim3Points;
 
     let rafId = null, destroyed = false;
 
@@ -152,26 +212,64 @@
       resolveCollisions(p2);
     }
 
-    // ---- Sim 3 : chauffage isochore (pas de thermostat, Q connu injecté) ----
+    // ---- Sim 3 : chauffage isochore (pas de thermostat, puissance constante,
+    // l'élève démarre/arrête le dispositif — c'est lui qui fixe la durée) ----
     const T3_INIT = 1.0;
-    let p3 = [], qTotal3 = 0, tRef3 = T3_INIT;
-    let canvas3, ctx3, hist3, histCtx3;
-    function initSim3() {
+    let p3 = [];
+    let mode3 = 'idle'; // 'idle' | 'chauffage' | 'refroidissement'
+    let runStartT3 = null, runQ3 = 0;
+    let canvas3, ctx3, hist3, histCtx3, graph3, graphCtx3;
+    // Réinitialise seulement les particules (appelé au montage : ne doit pas
+    // effacer l'historique persistant des points du graphe Q / ΔT).
+    function resetParticles3() {
       p3 = makeParticles(N, 0, DIM_W, 0, DIM_H, T3_INIT);
-      qTotal3 = 0;
-      tRef3 = kineticEnergyTotal(p3) / N;
+      mode3 = 'idle'; runStartT3 = null; runQ3 = 0;
+    }
+    // Réinitialisation complète (bouton « Réinitialiser ») : efface aussi
+    // l'historique des points du graphe.
+    function initSim3() {
+      resetParticles3();
+      points3.length = 0;
+      persist();
     }
     function stepSim3() {
       boundsBounce(p3, 0, DIM_W, 0, DIM_H);
       resolveCollisions(p3);
+      if (mode3 !== 'idle') {
+        const sign = mode3 === 'chauffage' ? 1 : -1;
+        const Ucur = kineticEnergyTotal(p3);
+        let Unew = Ucur + sign * POWER_PER_FRAME;
+        Unew = Math.max(N * 0.1, Unew); // T ne descend pas sous 0,1 u.a.
+        const factor = Math.sqrt(Unew / Ucur);
+        p3.forEach(p => { p.vx *= factor; p.vy *= factor; });
+        runQ3 += (Unew - Ucur); // transfert thermique réellement délivré (borné si on a saturé)
+      }
     }
-    function injecterQ3(sign) {
-      const Ucur = kineticEnergyTotal(p3);
-      let Unew = Ucur + sign * Q_STEP;
-      Unew = Math.max(N * 0.1, Unew); // T ne descend pas sous 0,1 u.a.
-      const factor = Math.sqrt(Unew / Ucur);
-      p3.forEach(p => { p.vx *= factor; p.vy *= factor; });
-      qTotal3 += (Unew - Ucur); // transfert thermique réellement délivré (borné si on a saturé)
+    function toggleRun3(which) {
+      if (mode3 === 'idle') {
+        mode3 = which;
+        runStartT3 = kineticEnergyTotal(p3) / N;
+        runQ3 = 0;
+      } else if (mode3 === which) {
+        const tEnd = kineticEnergyTotal(p3) / N;
+        points3.push({ dT: tEnd - runStartT3, Q: runQ3 });
+        persist();
+        mode3 = 'idle'; runStartT3 = null; runQ3 = 0;
+      }
+      updateSim3Buttons();
+    }
+    function updateSim3Buttons() {
+      const bC = mount.querySelector('#ei-chauffer'), bR = mount.querySelector('#ei-refroidir');
+      if (bC) {
+        bC.textContent = mode3 === 'chauffage' ? 'Arrêter' : 'Chauffer';
+        bC.classList.toggle('active', mode3 === 'chauffage');
+        bC.disabled = mode3 === 'refroidissement';
+      }
+      if (bR) {
+        bR.textContent = mode3 === 'refroidissement' ? 'Arrêter' : 'Refroidir';
+        bR.classList.toggle('active', mode3 === 'refroidissement');
+        bR.disabled = mode3 === 'chauffage';
+      }
     }
 
     function drawHistInto(histCtxEl, particles, idSuffix) {
@@ -184,16 +282,7 @@
 
     function updateSim1Readouts() {
       const Um = kineticEnergyTotal(p1);
-      const Ua = N * input.T;
-      const maxBar = Math.max(Um, Ua, 1) * 1.15;
-      const barM = mount.querySelector('#ei-bar-mesuree');
-      const barA = mount.querySelector('#ei-bar-attendue');
-      if (barM) barM.style.width = Math.min(100, Um / maxBar * 100) + '%';
-      if (barA) barA.style.width = Math.min(100, Ua / maxBar * 100) + '%';
-      const txtM = mount.querySelector('#ei-u-mesuree');
-      const txtA = mount.querySelector('#ei-u-attendue');
-      if (txtM) txtM.textContent = Um.toFixed(1);
-      if (txtA) txtA.textContent = Ua.toFixed(1);
+      updateUTBars(mount, '1', Um, Um / N);
     }
 
     function updateSim2Readouts() {
@@ -214,22 +303,73 @@
     }
 
     function updateSim3Readouts() {
-      const Tnow = kineticEnergyTotal(p3) / N;
-      const dT = Tnow - tRef3;
-      const cv = Math.abs(dT) > 1e-4 ? (qTotal3 / (N * dT)) : null;
-      const el = (id) => mount.querySelector(id);
-      if (el('#ei-q-total')) el('#ei-q-total').textContent = qTotal3.toFixed(1);
-      if (el('#ei-t-ref')) el('#ei-t-ref').textContent = tRef3.toFixed(2);
-      if (el('#ei-t-now')) el('#ei-t-now').textContent = Tnow.toFixed(2);
-      if (el('#ei-delta-t3')) el('#ei-delta-t3').textContent = (dT >= 0 ? '+' : '') + dT.toFixed(2);
-      if (el('#ei-cv-mesure')) el('#ei-cv-mesure').textContent = cv === null ? '—' : cv.toFixed(2);
+      const Um = kineticEnergyTotal(p3);
+      const Tnow = Um / N;
+      updateUTBars(mount, '3', Um, Tnow);
+      const cycleEl = mount.querySelector('#ei-cycle-3');
+      if (cycleEl) {
+        if (mode3 === 'idle') {
+          cycleEl.textContent = 'Aucun cycle en cours — clique sur « Chauffer » ou « Refroidir » pour en démarrer un.';
+        } else {
+          const dT = Tnow - runStartT3;
+          cycleEl.textContent = `Cycle en cours (${mode3}) : Q = ${runQ3.toFixed(1)} u.a. · ΔT = ${(dT >= 0 ? '+' : '') + dT.toFixed(2)} u.a.`;
+        }
+      }
+    }
+
+    function drawGraph3() {
+      if (!graphCtx3) return;
+      const w = GRAPH_W, h = GRAPH_H;
+      const padL = 10, padR = 10, padT = 20, padB = 18;
+      const plotW = w - padL - padR, plotH = h - padT - padB;
+      const cx = padL + plotW / 2, cy = padT + plotH / 2;
+      const sx = (plotW / 2) / GRAPH_DT_MAX, sy = (plotH / 2) / GRAPH_Q_MAX;
+      function toXY(dT, Q) {
+        return {
+          x: cx + Math.max(-GRAPH_DT_MAX, Math.min(GRAPH_DT_MAX, dT)) * sx,
+          y: cy - Math.max(-GRAPH_Q_MAX, Math.min(GRAPH_Q_MAX, Q)) * sy
+        };
+      }
+      graphCtx3.clearRect(0, 0, w, h);
+      graphCtx3.fillStyle = '#1d1a14';
+      graphCtx3.fillRect(0, 0, w, h);
+
+      graphCtx3.strokeStyle = '#6b6354';
+      graphCtx3.lineWidth = 1;
+      graphCtx3.beginPath();
+      graphCtx3.moveTo(padL, cy); graphCtx3.lineTo(w - padR, cy);
+      graphCtx3.moveTo(cx, padT); graphCtx3.lineTo(cx, h - padB);
+      graphCtx3.stroke();
+
+      const refA = toXY(-GRAPH_DT_MAX, -N * GRAPH_DT_MAX), refB = toXY(GRAPH_DT_MAX, N * GRAPH_DT_MAX);
+      graphCtx3.strokeStyle = '#6b8f57';
+      graphCtx3.setLineDash([4, 3]);
+      graphCtx3.beginPath();
+      graphCtx3.moveTo(refA.x, refA.y); graphCtx3.lineTo(refB.x, refB.y);
+      graphCtx3.stroke();
+      graphCtx3.setLineDash([]);
+
+      graphCtx3.fillStyle = '#C89B3C';
+      points3.forEach(pt => {
+        const { x, y } = toXY(pt.dT, pt.Q);
+        graphCtx3.beginPath();
+        graphCtx3.arc(x, y, 4, 0, Math.PI * 2);
+        graphCtx3.fill();
+      });
+
+      graphCtx3.fillStyle = '#E8DCC0';
+      graphCtx3.font = '11px "IBM Plex Mono", monospace';
+      graphCtx3.textAlign = 'left';
+      graphCtx3.fillText('Q (u.a.)', padL, 14);
+      graphCtx3.textAlign = 'right';
+      graphCtx3.fillText('ΔT (u.a.) →', w - padR, h - 4);
     }
 
     function loop() {
       if (destroyed) return;
       stepSim1(); drawBox(ctx1, DIM_W, DIM_H, p1, pistonX1()); drawHistInto(histCtx1, p1, '1'); updateSim1Readouts();
       stepSim2(); drawBox(ctx2, DIM_W, DIM_H, p2, divider2Active ? DIM_W / 2 : null); drawHistInto(histCtx2, p2, '2'); updateSim2Readouts();
-      stepSim3(); drawBox(ctx3, DIM_W, DIM_H, p3, null); drawHistInto(histCtx3, p3, '3'); updateSim3Readouts();
+      stepSim3(); drawBox(ctx3, DIM_W, DIM_H, p3, null); drawResistor(ctx3, DIM_W, DIM_H, mode3); drawHistInto(histCtx3, p3, '3'); updateSim3Readouts(); drawGraph3();
       rafId = requestAnimationFrame(loop);
     }
 
@@ -309,17 +449,8 @@
             <div class="gaz-canvas-wrap gaz-hist-wrap"><canvas id="ei-hist1" width="${HIST_W}" height="${HIST_H}"></canvas></div>
           </div>
           <p class="m-meta" id="ei-hist-stats-1">⟨v⟩ = — · σ = —</p>
-          <div class="gaz-mesure" style="flex-direction:column;">
-            <div style="width:100%;">
-              <p class="m-meta">U mesurée = Σ ½mv² : <span id="ei-u-mesuree">—</span> u.a.</p>
-              <div style="height:14px;border-radius:7px;background:var(--parchment-deep);"><div id="ei-bar-mesuree" style="height:100%;border-radius:7px;background:var(--rust);width:0%;"></div></div>
-            </div>
-            <div style="width:100%;margin-top:8px;">
-              <p class="m-meta">U attendue = N·T (théorie cinétique) : <span id="ei-u-attendue">—</span> u.a.</p>
-              <div style="height:14px;border-radius:7px;background:var(--parchment-deep);"><div id="ei-bar-attendue" style="height:100%;border-radius:7px;background:var(--moss);width:0%;"></div></div>
-            </div>
-          </div>
-          <p class="m-meta">Si les deux barres restent égales quand tu bouges le curseur Volume/N, c'est que U ne dépend que de T — pas de V.</p>
+          ${utBarsHtml('1')}
+          <p class="m-meta">La barre T reste à la hauteur fixée par le thermostat, quoi que tu fasses. Regarde si la barre U mesurée bouge, elle, quand tu changes Volume/N : si elle ne bouge pas non plus, c'est que U ne dépend que de T.</p>
         </div>
 
         <div class="predict-box">
@@ -361,25 +492,23 @@
 
         <div class="card">
           <h3>Simulation 3 — chauffage isochore (calorimétrie)</h3>
-          <p class="m-meta">Enceinte rigide, aucun piston : le volume ne peut pas changer, donc W = 0 quoi qu'il arrive. On injecte un transfert thermique Q connu (comme un effet Joule de puissance et de durée connues) et on <b>mesure</b> l'élévation de température ΔT sur l'ensemble des particules, pour en déduire $C_v = Q/(N\\Delta T)$.</p>
+          <p class="m-meta">Enceinte rigide, aucun piston : le volume ne peut pas changer, donc W = 0 quoi qu'il arrive. Une résistance (visible au centre de l'enceinte) délivre une puissance <b>constante</b>, connue — rouge pendant un chauffage, bleue pendant un refroidissement, noire (invisible) sinon. C'est toi qui démarres et arrêtes le dispositif : c'est donc toi qui fixes la durée du cycle, et donc $Q$ = puissance × durée réellement délivrée.</p>
           <div class="gaz-canvas-row">
             <div class="gaz-canvas-wrap"><canvas id="ei-canvas3" width="${DIM_W}" height="${DIM_H}"></canvas></div>
             <div class="gaz-canvas-wrap gaz-hist-wrap"><canvas id="ei-hist3" width="${HIST_W}" height="${HIST_H}"></canvas></div>
           </div>
           <p class="m-meta" id="ei-hist-stats-3">⟨v⟩ = — · σ = —</p>
-          <div class="mode-toggle">
-            <button type="button" id="ei-chauffer">Chauffer (+Q)</button>
-            <button type="button" id="ei-refroidir">Refroidir (−Q)</button>
+          ${utBarsHtml('3')}
+          <div class="mode-toggle" style="margin-top:10px;">
+            <button type="button" id="ei-chauffer">Chauffer</button>
+            <button type="button" id="ei-refroidir">Refroidir</button>
             <button type="button" class="btn ghost" id="ei-reinit3">Réinitialiser</button>
           </div>
-          <div class="etat-grid">
-            <div class="etat-card"><div class="e-label">Q injecté (cumulé)</div><div class="e-value" id="ei-q-total">—</div></div>
-            <div class="etat-card"><div class="e-label">T de référence</div><div class="e-value" id="ei-t-ref">—</div></div>
-            <div class="etat-card"><div class="e-label">T mesurée</div><div class="e-value" id="ei-t-now">—</div></div>
-            <div class="etat-card"><div class="e-label">ΔT mesurée</div><div class="e-value" id="ei-delta-t3">—</div></div>
+          <p class="m-meta" id="ei-cycle-3">Aucun cycle en cours.</p>
+          <div class="gaz-canvas-wrap" style="max-width:${GRAPH_W}px;">
+            <canvas id="ei-graph3" width="${GRAPH_W}" height="${GRAPH_H}"></canvas>
           </div>
-          <div class="gp-combined">$C_v^{mesuré} = Q / (N\\,\\Delta T)$ = <span id="ei-cv-mesure">—</span></div>
-          <p class="m-meta">À comparer à la valeur théorique 2D (= 1, en unités du simulateur, $k_B=1$). Comme W = 0 ici (paroi fixe), ΔU = Q : c'est bien $C_v$ qui est mesuré, pas $C_p$ (contrairement à une calorimétrie à l'air libre, où P est fixée et c'est ΔH = Q).</p>
+          <p class="m-meta">Chaque cycle (démarrer → arrêter) ajoute un point (ΔT mesurée, Q délivré). La droite en pointillés est la prédiction théorique $Q = N\\cdot\\Delta T$ (pente $N$, la valeur 2D de $C_v$ extensif) : si les points s'alignent dessus, c'est la loi $\\Delta U = Q = C_v\\Delta T$ qui est vérifiée. Comme W = 0 ici (paroi fixe), ΔU = Q : c'est bien $C_v$ qui est mesuré, pas $C_p$ (contrairement à une calorimétrie à l'air libre, où P est fixée et c'est ΔH = Q).</p>
         </div>
 
         <div class="card">
@@ -394,7 +523,9 @@
       hist2 = mount.querySelector('#ei-hist2'); histCtx2 = hist2.getContext('2d');
       canvas3 = mount.querySelector('#ei-canvas3'); ctx3 = canvas3.getContext('2d');
       hist3 = mount.querySelector('#ei-hist3'); histCtx3 = hist3.getContext('2d');
+      graph3 = mount.querySelector('#ei-graph3'); graphCtx3 = graph3.getContext('2d');
       wire();
+      updateSim3Buttons();
       renderQuiz();
       if (window.MathRender) window.MathRender.render(mount);
     }
@@ -432,8 +563,8 @@
         }
       });
 
-      mount.querySelector('#ei-chauffer').addEventListener('click', () => injecterQ3(1));
-      mount.querySelector('#ei-refroidir').addEventListener('click', () => injecterQ3(-1));
+      mount.querySelector('#ei-chauffer').addEventListener('click', () => toggleRun3('chauffage'));
+      mount.querySelector('#ei-refroidir').addEventListener('click', () => toggleRun3('refroidissement'));
       mount.querySelector('#ei-reinit3').addEventListener('click', () => initSim3());
     }
 
@@ -442,7 +573,7 @@
     }
 
     draw();
-    initSim1(); initSim2(); initSim3();
+    initSim1(); initSim2(); resetParticles3();
     startLoopIfNeeded();
 
     return function destroy() {
