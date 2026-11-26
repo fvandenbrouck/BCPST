@@ -120,28 +120,16 @@
     });
   }
 
-  // Dispositif de chauffage/refroidissement : zigzag de résistance dessiné au
-  // centre de l'enceinte, noir (couleur du fond) au repos, rouge pendant un
-  // chauffage, bleu pendant un refroidissement — jamais coloré en dehors du
-  // transfert thermique lui-même.
+  // Dispositif de chauffage/refroidissement : rectangle dessiné au centre de
+  // l'enceinte, noir (couleur du fond) au repos, rouge pendant un chauffage,
+  // bleu pendant un refroidissement — jamais coloré en dehors du transfert
+  // thermique lui-même.
   function drawResistor(ctx2d, w, h, mode) {
     const color = mode === 'chauffage' ? '#D1453B' : mode === 'refroidissement' ? '#3B82C4' : '#1d1a14';
-    const cx = w / 2;
-    const zigTop = 36, zigBot = h - 36, segs = 7, amp = 11;
-    const segH = (zigBot - zigTop) / segs;
-    ctx2d.strokeStyle = color;
-    ctx2d.lineWidth = 3;
-    ctx2d.beginPath();
-    ctx2d.moveTo(cx, 0);
-    ctx2d.lineTo(cx, zigTop);
-    for (let i = 0; i < segs; i++) {
-      const y0 = zigTop + i * segH, y1 = y0 + segH;
-      const x = cx + (i % 2 === 0 ? amp : -amp);
-      ctx2d.lineTo(x, (y0 + y1) / 2);
-    }
-    ctx2d.lineTo(cx, zigBot);
-    ctx2d.lineTo(cx, h);
-    ctx2d.stroke();
+    const rw = 22, rh = h - 72;
+    const rx = w / 2 - rw / 2, ry = 36;
+    ctx2d.fillStyle = color;
+    ctx2d.fillRect(rx, ry, rw, rh);
   }
 
   // Met à jour la paire de barres horizontales U mesurée / T (échelles fixes

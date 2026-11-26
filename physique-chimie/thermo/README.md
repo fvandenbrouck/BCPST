@@ -167,7 +167,8 @@ indépendantes, chacune donnant un rôle différent à T :
    l'enceinte (noire au repos, rouge pendant un chauffage, bleue pendant un
    refroidissement), délivre une puissance **constante** et connue ; c'est
    l'élève qui démarre et arrête le dispositif, donc qui fixe la durée du
-   cycle, et donc Q = puissance × durée réellement délivrée. Chaque cycle
+   cycle, et donc Q = puissance × durée réellement délivrée (le dispositif
+   est dessiné comme un simple rectangle). Chaque cycle
    ajoute un point (ΔT mesurée, Q) sur un graphe à échelle fixe, à comparer à
    la droite théorique Q = N·ΔT (pente N, valeur 2D de C_v extensif) — la
    mesure de C_v se lit dans l'alignement des points sur cette droite,
