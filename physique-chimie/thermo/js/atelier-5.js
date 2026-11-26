@@ -21,11 +21,12 @@
  *     signe positif en chauffage et négatif en refroidissement ; c'est
  *     l'élève qui démarre et arrête le dispositif, donc qui fixe la durée du
  *     cycle — et donc Q = puissance × durée, réellement délivré. La paroi
- *     est fixe (pas de piston, W = 0) donc ΔU = Q exactement. Chaque cycle
- *     (démarrer → arrêter) ajoute un point (ΔT mesurée, Q) sur un graphe :
- *     l'alignement des points sur la droite Q = N·ΔT (pente théorique 2D,
- *     N = C_v extensif en unités du simulateur) est la mesure de C_v, plutôt
- *     qu'un unique rapport Q/ΔT affiché en texte.
+ *     est fixe (pas de piston, W = 0) donc ΔU = Q exactement.
+ *
+ * Simulations 1 et 3 partagent un même graphe (ΔT en abscisse, ΔU en
+ * ordonnée, variations par rapport à l'état de départ de chacune) avec la
+ * droite théorique ΔU = N·ΔT en repère (N = C_v extensif en unités du
+ * simulateur, 2D).
  */
 (function () {
   const N = 100;
@@ -133,9 +134,8 @@
 
   // Graphe générique (ΔT en abscisse, grandeur extensive en ordonnée,
   // échelles fixes GRAPH_DT_MAX / GRAPH_Q_MAX), avec la droite théorique
-  // y = N·ΔT en repère. Partagé par : le nuage de points Q/ΔT de la
-  // simulation 3 (un point par cycle), et les points uniques ΔU/ΔT des
-  // simulations 1 et 3 (mesurés par rapport à l'état de départ de chacune).
+  // y = N·ΔT en repère. Partagé par les points ΔU/ΔT des simulations 1 et 3
+  // (mesurés par rapport à l'état de départ de chacune).
   function drawXYGraph(ctx2d, points, yLabel) {
     if (!ctx2d) return;
     const w = GRAPH_W, h = GRAPH_H;
@@ -188,9 +188,7 @@
     const { persist, STATE, Physics } = ctx;
     if (!STATE.atelier5.input) STATE.atelier5.input = defaultInput();
     if (!STATE.atelier5.quiz) STATE.atelier5.quiz = { index: 0, results: [] };
-    if (!STATE.atelier5.sim3Points) STATE.atelier5.sim3Points = [];
     const input = STATE.atelier5.input;
-    const points3 = STATE.atelier5.sim3Points;
 
     let rafId = null, destroyed = false;
 
@@ -237,20 +235,16 @@
     let mode3 = 'idle'; // 'idle' | 'chauffage' | 'refroidissement'
     let runStartT3 = null, runQ3 = 0;
     let ref3 = null; // état de départ (T0, U0), capturé au montage et à chaque réinitialisation
-    let canvas3, ctx3, hist3, histCtx3, graph3, graphCtx3, dgraph3, dgraphCtx3;
-    // Réinitialise seulement les particules (appelé au montage : ne doit pas
-    // effacer l'historique persistant des points du graphe Q / ΔT).
+    let canvas3, ctx3, hist3, histCtx3, dgraph3, dgraphCtx3;
+    // Réinitialise les particules et l'état de départ (ΔT = ΔU = 0) : appelé
+    // au montage, et par le bouton « Réinitialiser ».
     function resetParticles3() {
       p3 = makeParticles(N, 0, DIM_W, 0, DIM_H, T3_INIT);
       mode3 = 'idle'; runStartT3 = null; runQ3 = 0;
       ref3 = { T0: T3_INIT, U0: N * T3_INIT };
     }
-    // Réinitialisation complète (bouton « Réinitialiser ») : efface aussi
-    // l'historique des points du graphe.
     function initSim3() {
       resetParticles3();
-      points3.length = 0;
-      persist();
     }
     function stepSim3() {
       boundsBounce(p3, 0, DIM_W, 0, DIM_H);
@@ -271,9 +265,6 @@
         runStartT3 = kineticEnergyTotal(p3) / N;
         runQ3 = 0;
       } else if (mode3 === which) {
-        const tEnd = kineticEnergyTotal(p3) / N;
-        points3.push({ dT: tEnd - runStartT3, Q: runQ3 });
-        persist();
         mode3 = 'idle'; runStartT3 = null; runQ3 = 0;
       }
       updateSim3Buttons();
@@ -348,7 +339,7 @@
       if (destroyed) return;
       stepSim1(); drawBox(ctx1, DIM_W, DIM_H, p1, pistonX1()); drawHistInto(histCtx1, p1, '1'); drawSim1DeltaGraph();
       stepSim2(); drawBox(ctx2, DIM_W, DIM_H, p2, divider2Active ? DIM_W / 2 : null); drawHistInto(histCtx2, p2, '2'); updateSim2Readouts();
-      stepSim3(); drawBox(ctx3, DIM_W, DIM_H, p3, null); drawResistor(ctx3, DIM_W, DIM_H, mode3); drawHistInto(histCtx3, p3, '3'); updateSim3Readouts(); drawSim3DeltaGraph(); drawXYGraph(graphCtx3, points3, 'Q (u.a.)');
+      stepSim3(); drawBox(ctx3, DIM_W, DIM_H, p3, null); drawResistor(ctx3, DIM_W, DIM_H, mode3); drawHistInto(histCtx3, p3, '3'); updateSim3Readouts(); drawSim3DeltaGraph();
       rafId = requestAnimationFrame(loop);
     }
 
@@ -482,17 +473,13 @@
           <div class="gaz-canvas-wrap" style="max-width:${GRAPH_W}px;">
             <canvas id="ei-dgraph3" width="${GRAPH_W}" height="${GRAPH_H}"></canvas>
           </div>
-          <p class="m-meta">Le point marque (ΔT, ΔU) mesurés par rapport à l'état de départ de cette simulation (depuis l'ouverture de l'atelier, ou le dernier clic sur « Réinitialiser »), cumulés sur tous tes cycles de chauffage/refroidissement.</p>
+          <p class="m-meta">Le point marque (ΔT, ΔU) mesurés par rapport à l'état de départ de cette simulation (depuis l'ouverture de l'atelier, ou le dernier clic sur « Réinitialiser »), cumulés sur tous tes cycles de chauffage/refroidissement : s'il reste sur la droite en pointillés $\\Delta U = N\\cdot\\Delta T$ quels que soient tes cycles, c'est la loi $\\Delta U = C_v\\Delta T$ qui est vérifiée.</p>
           <div class="mode-toggle" style="margin-top:10px;">
             <button type="button" id="ei-chauffer">Chauffer</button>
             <button type="button" id="ei-refroidir">Refroidir</button>
             <button type="button" class="btn ghost" id="ei-reinit3">Réinitialiser</button>
           </div>
           <p class="m-meta" id="ei-cycle-3">Aucun cycle en cours.</p>
-          <div class="gaz-canvas-wrap" style="max-width:${GRAPH_W}px;">
-            <canvas id="ei-graph3" width="${GRAPH_W}" height="${GRAPH_H}"></canvas>
-          </div>
-          <p class="m-meta">Chaque cycle (démarrer → arrêter) ajoute un point (ΔT mesurée, Q délivré). La droite en pointillés est la prédiction théorique $Q = N\\cdot\\Delta T$ (pente $N$, la valeur 2D de $C_v$ extensif) : si les points s'alignent dessus, c'est la loi $\\Delta U = Q = C_v\\Delta T$ qui est vérifiée. Comme W = 0 ici (paroi fixe), ΔU = Q : c'est bien $C_v$ qui est mesuré, pas $C_p$ (contrairement à une calorimétrie à l'air libre, où P est fixée et c'est ΔH = Q).</p>
         </div>
 
         <div class="card">
@@ -509,7 +496,6 @@
       canvas3 = mount.querySelector('#ei-canvas3'); ctx3 = canvas3.getContext('2d');
       hist3 = mount.querySelector('#ei-hist3'); histCtx3 = hist3.getContext('2d');
       dgraph3 = mount.querySelector('#ei-dgraph3'); dgraphCtx3 = dgraph3.getContext('2d');
-      graph3 = mount.querySelector('#ei-graph3'); graphCtx3 = graph3.getContext('2d');
       wire();
       updateSim3Buttons();
       renderQuiz();

@@ -165,22 +165,20 @@ indépendantes, chacune donnant un rôle différent à T :
    juste avant et après l'ouverture sont affichées côte à côte pour confirmer
    ΔU = 0.
 3. **Chauffage isochore (calorimétrie)** — enceinte rigide sans piston
-   (W = 0 quoi qu'il arrive). Une résistance, dessinée au centre de
-   l'enceinte (noire au repos, rouge pendant un chauffage, bleue pendant un
-   refroidissement), délivre une puissance **constante** et connue ; c'est
-   l'élève qui démarre et arrête le dispositif, donc qui fixe la durée du
-   cycle, et donc Q = puissance × durée réellement délivrée (le dispositif
-   est dessiné comme un simple rectangle). Chaque cycle
-   ajoute un point (ΔT mesurée, Q) sur un graphe à échelle fixe, à comparer à
-   la droite théorique Q = N·ΔT (pente N, valeur 2D de C_v extensif) — la
-   mesure de C_v se lit dans l'alignement des points sur cette droite,
-   plutôt que dans un unique rapport Q/ΔT affiché en texte. Un second graphe,
-   de même forme (ΔT, ΔU), partagé avec la simulation 1, affiche en plus un
-   point unique mesurant la dérive cumulée depuis l'état de départ de la
-   simulation. Le texte
-   souligne explicitement que c'est ΔU = Q qui s'applique ici (volume fixé),
-   et non ΔH = Q comme en calorimétrie usuelle à l'air libre (pression
-   fixée) — une distinction reprise dans le quizz.
+   (W = 0 quoi qu'il arrive). Une résistance, dessinée comme un simple
+   rectangle au centre de l'enceinte (noir au repos, rouge pendant un
+   chauffage, bleu pendant un refroidissement), délivre une puissance
+   **constante** et connue ; c'est l'élève qui démarre et arrête le
+   dispositif, donc qui fixe la durée du cycle, et donc Q = puissance ×
+   durée réellement délivrée. Le graphe (ΔT, ΔU), partagé avec la
+   simulation 1, affiche un point mesurant la dérive cumulée depuis l'état
+   de départ de la simulation (sur tous les cycles de chauffage/
+   refroidissement, pas seulement le dernier) : s'il reste sur la droite
+   théorique ΔU = N·ΔT quels que soient les cycles, c'est $\Delta U =
+   C_v\Delta T$ qui est vérifié (le volume étant fixé, ΔU = Q ; aucune
+   mention de l'enthalpie dans cette simulation). La distinction avec une
+   calorimétrie à l'air libre (pression fixée, où c'est ΔH = Q) reste
+   abordée dans le quizz.
 
 En 2D (2 degrés de liberté de translation), l'équipartition donne exactement
 U = N·k_B·T (k_B = 1, m = 1) ; le texte fait le pont vers le résultat 3D du

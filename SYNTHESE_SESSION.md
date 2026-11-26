@@ -446,3 +446,20 @@ quand on bouge T (ΔT = +1,0 → ΔU = +100, conforme) ; pour la simulation 3,
 le point suit en direct un cycle de chauffage en cours (Q = 214,0,
 ΔT = +2,14, sur la droite) avant que le cycle ne soit arrêté et n'ajoute son
 point au nuage Q/ΔT séparé ; 149/149 tests toujours au vert.*
+
+*Ajout du 2026-11-26 (suite) : le nuage de points Q/ΔT (un point par cycle
+de chauffage/refroidissement) est supprimé de la simulation 3, l'utilisateur
+ayant fait remarquer qu'il faisait double emploi avec le nouveau graphe
+ΔU/ΔT, qui illustre déjà la même dépendance linéaire. Son explication
+(ΔU = Q ici, pas ΔH, car volume fixé) est reprise dans la légende du graphe
+ΔU/ΔT restant, pour ne pas la perdre. `STATE.atelier5.sim3Points` et toute
+la plomberie associée (poussée d'un point à l'arrêt d'un cycle, effacement
+au clic sur « Réinitialiser ») sont retirés, devenus inutiles. 149/149 tests
+toujours au vert.*
+
+*Ajout du 2026-11-26 (suite) : sur demande de l'utilisateur, la mention de
+l'enthalpie (ΔH = Q, contraste avec une calorimétrie à l'air libre) est
+retirée de la légende du graphe ΔU/ΔT de la simulation 3, qui s'en tient
+désormais à $\Delta U = C_v\Delta T$. Cette distinction ΔU/ΔH reste
+abordée ailleurs (question de quizz `ei-q4`), seule la légende du graphe en
+est débarrassée. 149/149 tests toujours au vert.*
