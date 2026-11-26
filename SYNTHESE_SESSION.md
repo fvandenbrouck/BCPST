@@ -426,3 +426,23 @@ de la droite théorique (le premier point, issu d'un cycle très long dans ce
 test, sort de l'échelle fixe du graphe et se retrouve visuellement « coincé
 au coin » de l'axe — comportement attendu d'un axe à échelle fixe, pas un
 bogue) ; 149/149 tests toujours au vert.*
+
+*Ajout du 2026-11-26 (suite) : sur demande de l'utilisateur, le dispositif
+de chauffage/refroidissement de la simulation 3 est redessiné comme un
+simple rectangle (plus un zigzag de résistance). Puis, les deux barres
+horizontales U mesurée / T mesurée (simulations 1 et 3) sont remplacées par
+un graphe ΔU (ordonnée) / ΔT (abscisse), les variations étant calculées par
+rapport à l'état de départ de chaque simulation (capturé au montage pour la
+simulation 1, au montage et à chaque clic sur « Réinitialiser » pour la
+simulation 3). La fonction de dessin du nuage de points Q/ΔT de la
+simulation 3 est généralisée en `drawXYGraph(ctx2d, points, yLabel)`,
+réutilisée telle quelle pour les trois graphes de l'atelier (nuage Q/ΔT de
+la simulation 3, point unique ΔU/ΔT de la simulation 1, point unique ΔU/ΔT
+de la simulation 3) — un seul point de maintenance pour l'affichage, la
+droite théorique et les échelles fixes. Vérifié en session : à réglage V/N
+constant, le point ΔU/ΔT de la simulation 1 reste exactement à l'origine
+quand on bouge Volume/N, et se déplace exactement sur la droite ΔU = N·ΔT
+quand on bouge T (ΔT = +1,0 → ΔU = +100, conforme) ; pour la simulation 3,
+le point suit en direct un cycle de chauffage en cours (Q = 214,0,
+ΔT = +2,14, sur la droite) avant que le cycle ne soit arrêté et n'ajoute son
+point au nuage Q/ΔT séparé ; 149/149 tests toujours au vert.*

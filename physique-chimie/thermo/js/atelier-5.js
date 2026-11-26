@@ -32,7 +32,6 @@
   const R = 4;
   const DIM_W = 480, DIM_H = 260;
   const HIST_W = 300, HIST_H = 190, HIST_BINS = 14, HIST_VMAX = 8;
-  const U_BAR_MAX = 400, T_BAR_MAX = 3.5; // échelles fixes des barres U mesurée / T
   const POWER_PER_FRAME = 0.5; // puissance constante du dispositif (u.a. d'énergie par image), signée (+chauffage/−refroidissement)
   const GRAPH_W = 300, GRAPH_H = 190;
   const GRAPH_DT_MAX = 2.0; // échelle fixe de l'axe ΔT (u.a.)
@@ -132,30 +131,57 @@
     ctx2d.fillRect(rx, ry, rw, rh);
   }
 
-  // Met à jour la paire de barres horizontales U mesurée / T (échelles fixes
-  // U_BAR_MAX / T_BAR_MAX), partagée par les simulations 1 et 3.
-  function updateUTBars(mount, idSuffix, Um, Tm) {
-    const el = (sel) => mount.querySelector(sel);
-    const barU = el('#ei-bar-u-' + idSuffix), barT = el('#ei-bar-t-' + idSuffix);
-    if (barU) barU.style.width = Math.min(100, Math.max(0, Um / U_BAR_MAX * 100)) + '%';
-    if (barT) barT.style.width = Math.min(100, Math.max(0, Tm / T_BAR_MAX * 100)) + '%';
-    const txtU = el('#ei-txt-u-' + idSuffix), txtT = el('#ei-txt-t-' + idSuffix);
-    if (txtU) txtU.textContent = Um.toFixed(1);
-    if (txtT) txtT.textContent = Tm.toFixed(2);
-  }
+  // Graphe générique (ΔT en abscisse, grandeur extensive en ordonnée,
+  // échelles fixes GRAPH_DT_MAX / GRAPH_Q_MAX), avec la droite théorique
+  // y = N·ΔT en repère. Partagé par : le nuage de points Q/ΔT de la
+  // simulation 3 (un point par cycle), et les points uniques ΔU/ΔT des
+  // simulations 1 et 3 (mesurés par rapport à l'état de départ de chacune).
+  function drawXYGraph(ctx2d, points, yLabel) {
+    if (!ctx2d) return;
+    const w = GRAPH_W, h = GRAPH_H;
+    const padL = 10, padR = 10, padT = 20, padB = 18;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+    const cx = padL + plotW / 2, cy = padT + plotH / 2;
+    const sx = (plotW / 2) / GRAPH_DT_MAX, sy = (plotH / 2) / GRAPH_Q_MAX;
+    function toXY(dT, Q) {
+      return {
+        x: cx + Math.max(-GRAPH_DT_MAX, Math.min(GRAPH_DT_MAX, dT)) * sx,
+        y: cy - Math.max(-GRAPH_Q_MAX, Math.min(GRAPH_Q_MAX, Q)) * sy
+      };
+    }
+    ctx2d.clearRect(0, 0, w, h);
+    ctx2d.fillStyle = '#1d1a14';
+    ctx2d.fillRect(0, 0, w, h);
 
-  function utBarsHtml(idSuffix) {
-    return `
-      <div class="gaz-mesure" style="flex-direction:column;">
-        <div style="width:100%;">
-          <p class="m-meta">U mesurée = Σ ½mv² : <span id="ei-txt-u-${idSuffix}">—</span> u.a.</p>
-          <div style="height:14px;border-radius:7px;background:var(--parchment-deep);"><div id="ei-bar-u-${idSuffix}" style="height:100%;border-radius:7px;background:var(--rust);width:0%;"></div></div>
-        </div>
-        <div style="width:100%;margin-top:8px;">
-          <p class="m-meta">T mesurée : <span id="ei-txt-t-${idSuffix}">—</span> u.a.</p>
-          <div style="height:14px;border-radius:7px;background:var(--parchment-deep);"><div id="ei-bar-t-${idSuffix}" style="height:100%;border-radius:7px;background:var(--moss);width:0%;"></div></div>
-        </div>
-      </div>`;
+    ctx2d.strokeStyle = '#6b6354';
+    ctx2d.lineWidth = 1;
+    ctx2d.beginPath();
+    ctx2d.moveTo(padL, cy); ctx2d.lineTo(w - padR, cy);
+    ctx2d.moveTo(cx, padT); ctx2d.lineTo(cx, h - padB);
+    ctx2d.stroke();
+
+    const refA = toXY(-GRAPH_DT_MAX, -N * GRAPH_DT_MAX), refB = toXY(GRAPH_DT_MAX, N * GRAPH_DT_MAX);
+    ctx2d.strokeStyle = '#6b8f57';
+    ctx2d.setLineDash([4, 3]);
+    ctx2d.beginPath();
+    ctx2d.moveTo(refA.x, refA.y); ctx2d.lineTo(refB.x, refB.y);
+    ctx2d.stroke();
+    ctx2d.setLineDash([]);
+
+    ctx2d.fillStyle = '#C89B3C';
+    points.forEach(pt => {
+      const { x, y } = toXY(pt.dT, pt.Q);
+      ctx2d.beginPath();
+      ctx2d.arc(x, y, 4, 0, Math.PI * 2);
+      ctx2d.fill();
+    });
+
+    ctx2d.fillStyle = '#E8DCC0';
+    ctx2d.font = '11px "IBM Plex Mono", monospace';
+    ctx2d.textAlign = 'left';
+    ctx2d.fillText(yLabel, padL, 14);
+    ctx2d.textAlign = 'right';
+    ctx2d.fillText('ΔT (u.a.) →', w - padR, h - 4);
   }
 
   function render(mount, ctx) {
@@ -170,9 +196,13 @@
 
     // ---- Sim 1 : compression à T fixée (thermostat actif, T = réglage) ----
     let p1 = [];
-    let canvas1, ctx1, hist1, histCtx1;
+    let ref1 = null; // état de départ (T0, U0), capturé au montage
+    let canvas1, ctx1, hist1, histCtx1, dgraph1, dgraphCtx1;
     function pistonX1() { return DIM_W * input.fraction; }
-    function initSim1() { p1 = makeParticles(N, 0, pistonX1(), 0, DIM_H, input.T); }
+    function initSim1() {
+      p1 = makeParticles(N, 0, pistonX1(), 0, DIM_H, input.T);
+      ref1 = { T0: input.T, U0: N * input.T };
+    }
     function stepSim1() {
       let sumSq = 0;
       p1.forEach(p => { sumSq += p.vx * p.vx + p.vy * p.vy; });
@@ -206,12 +236,14 @@
     let p3 = [];
     let mode3 = 'idle'; // 'idle' | 'chauffage' | 'refroidissement'
     let runStartT3 = null, runQ3 = 0;
-    let canvas3, ctx3, hist3, histCtx3, graph3, graphCtx3;
+    let ref3 = null; // état de départ (T0, U0), capturé au montage et à chaque réinitialisation
+    let canvas3, ctx3, hist3, histCtx3, graph3, graphCtx3, dgraph3, dgraphCtx3;
     // Réinitialise seulement les particules (appelé au montage : ne doit pas
     // effacer l'historique persistant des points du graphe Q / ΔT).
     function resetParticles3() {
       p3 = makeParticles(N, 0, DIM_W, 0, DIM_H, T3_INIT);
       mode3 = 'idle'; runStartT3 = null; runQ3 = 0;
+      ref3 = { T0: T3_INIT, U0: N * T3_INIT };
     }
     // Réinitialisation complète (bouton « Réinitialiser ») : efface aussi
     // l'historique des points du graphe.
@@ -260,6 +292,12 @@
       }
     }
 
+    function drawSim1DeltaGraph() {
+      const Um = kineticEnergyTotal(p1);
+      const dT = Um / N - ref1.T0, dU = Um - ref1.U0;
+      drawXYGraph(dgraphCtx1, [{ dT, Q: dU }], 'ΔU (u.a.)');
+    }
+
     function drawHistInto(histCtxEl, particles, idSuffix) {
       if (!histCtxEl) return;
       const speeds = window.SpeedHistogram.speedsOf(particles);
@@ -268,10 +306,6 @@
       if (txt) txt.innerHTML = `⟨v⟩ = ${mean.toFixed(2)} · σ = ${std.toFixed(2)} (u.a.)`;
     }
 
-    function updateSim1Readouts() {
-      const Um = kineticEnergyTotal(p1);
-      updateUTBars(mount, '1', Um, Um / N);
-    }
 
     function updateSim2Readouts() {
       const Unow = kineticEnergyTotal(p2);
@@ -293,7 +327,6 @@
     function updateSim3Readouts() {
       const Um = kineticEnergyTotal(p3);
       const Tnow = Um / N;
-      updateUTBars(mount, '3', Um, Tnow);
       const cycleEl = mount.querySelector('#ei-cycle-3');
       if (cycleEl) {
         if (mode3 === 'idle') {
@@ -305,59 +338,17 @@
       }
     }
 
-    function drawGraph3() {
-      if (!graphCtx3) return;
-      const w = GRAPH_W, h = GRAPH_H;
-      const padL = 10, padR = 10, padT = 20, padB = 18;
-      const plotW = w - padL - padR, plotH = h - padT - padB;
-      const cx = padL + plotW / 2, cy = padT + plotH / 2;
-      const sx = (plotW / 2) / GRAPH_DT_MAX, sy = (plotH / 2) / GRAPH_Q_MAX;
-      function toXY(dT, Q) {
-        return {
-          x: cx + Math.max(-GRAPH_DT_MAX, Math.min(GRAPH_DT_MAX, dT)) * sx,
-          y: cy - Math.max(-GRAPH_Q_MAX, Math.min(GRAPH_Q_MAX, Q)) * sy
-        };
-      }
-      graphCtx3.clearRect(0, 0, w, h);
-      graphCtx3.fillStyle = '#1d1a14';
-      graphCtx3.fillRect(0, 0, w, h);
-
-      graphCtx3.strokeStyle = '#6b6354';
-      graphCtx3.lineWidth = 1;
-      graphCtx3.beginPath();
-      graphCtx3.moveTo(padL, cy); graphCtx3.lineTo(w - padR, cy);
-      graphCtx3.moveTo(cx, padT); graphCtx3.lineTo(cx, h - padB);
-      graphCtx3.stroke();
-
-      const refA = toXY(-GRAPH_DT_MAX, -N * GRAPH_DT_MAX), refB = toXY(GRAPH_DT_MAX, N * GRAPH_DT_MAX);
-      graphCtx3.strokeStyle = '#6b8f57';
-      graphCtx3.setLineDash([4, 3]);
-      graphCtx3.beginPath();
-      graphCtx3.moveTo(refA.x, refA.y); graphCtx3.lineTo(refB.x, refB.y);
-      graphCtx3.stroke();
-      graphCtx3.setLineDash([]);
-
-      graphCtx3.fillStyle = '#C89B3C';
-      points3.forEach(pt => {
-        const { x, y } = toXY(pt.dT, pt.Q);
-        graphCtx3.beginPath();
-        graphCtx3.arc(x, y, 4, 0, Math.PI * 2);
-        graphCtx3.fill();
-      });
-
-      graphCtx3.fillStyle = '#E8DCC0';
-      graphCtx3.font = '11px "IBM Plex Mono", monospace';
-      graphCtx3.textAlign = 'left';
-      graphCtx3.fillText('Q (u.a.)', padL, 14);
-      graphCtx3.textAlign = 'right';
-      graphCtx3.fillText('ΔT (u.a.) →', w - padR, h - 4);
+    function drawSim3DeltaGraph() {
+      const Um = kineticEnergyTotal(p3);
+      const dT = Um / N - ref3.T0, dU = Um - ref3.U0;
+      drawXYGraph(dgraphCtx3, [{ dT, Q: dU }], 'ΔU (u.a.)');
     }
 
     function loop() {
       if (destroyed) return;
-      stepSim1(); drawBox(ctx1, DIM_W, DIM_H, p1, pistonX1()); drawHistInto(histCtx1, p1, '1'); updateSim1Readouts();
+      stepSim1(); drawBox(ctx1, DIM_W, DIM_H, p1, pistonX1()); drawHistInto(histCtx1, p1, '1'); drawSim1DeltaGraph();
       stepSim2(); drawBox(ctx2, DIM_W, DIM_H, p2, divider2Active ? DIM_W / 2 : null); drawHistInto(histCtx2, p2, '2'); updateSim2Readouts();
-      stepSim3(); drawBox(ctx3, DIM_W, DIM_H, p3, null); drawResistor(ctx3, DIM_W, DIM_H, mode3); drawHistInto(histCtx3, p3, '3'); updateSim3Readouts(); drawGraph3();
+      stepSim3(); drawBox(ctx3, DIM_W, DIM_H, p3, null); drawResistor(ctx3, DIM_W, DIM_H, mode3); drawHistInto(histCtx3, p3, '3'); updateSim3Readouts(); drawSim3DeltaGraph(); drawXYGraph(graphCtx3, points3, 'Q (u.a.)');
       rafId = requestAnimationFrame(loop);
     }
 
@@ -437,8 +428,10 @@
             <div class="gaz-canvas-wrap gaz-hist-wrap"><canvas id="ei-hist1" width="${HIST_W}" height="${HIST_H}"></canvas></div>
           </div>
           <p class="m-meta" id="ei-hist-stats-1">⟨v⟩ = — · σ = —</p>
-          ${utBarsHtml('1')}
-          <p class="m-meta">La barre T reste à la hauteur fixée par le thermostat, quoi que tu fasses. Regarde si la barre U mesurée bouge, elle, quand tu changes Volume/N : si elle ne bouge pas non plus, c'est que U ne dépend que de T.</p>
+          <div class="gaz-canvas-wrap" style="max-width:${GRAPH_W}px;">
+            <canvas id="ei-dgraph1" width="${GRAPH_W}" height="${GRAPH_H}"></canvas>
+          </div>
+          <p class="m-meta">Le point marque (ΔT, ΔU) mesurés par rapport à l'état de départ de cette simulation (ΔT = ΔU = 0 à l'ouverture de l'atelier). Bouge Volume/N : si le point reste à l'origine, c'est que U ne dépend pas de V. Bouge T : il se déplace alors le long de la droite ΔU = N·ΔT.</p>
         </div>
 
         <div class="predict-box">
@@ -486,7 +479,10 @@
             <div class="gaz-canvas-wrap gaz-hist-wrap"><canvas id="ei-hist3" width="${HIST_W}" height="${HIST_H}"></canvas></div>
           </div>
           <p class="m-meta" id="ei-hist-stats-3">⟨v⟩ = — · σ = —</p>
-          ${utBarsHtml('3')}
+          <div class="gaz-canvas-wrap" style="max-width:${GRAPH_W}px;">
+            <canvas id="ei-dgraph3" width="${GRAPH_W}" height="${GRAPH_H}"></canvas>
+          </div>
+          <p class="m-meta">Le point marque (ΔT, ΔU) mesurés par rapport à l'état de départ de cette simulation (depuis l'ouverture de l'atelier, ou le dernier clic sur « Réinitialiser »), cumulés sur tous tes cycles de chauffage/refroidissement.</p>
           <div class="mode-toggle" style="margin-top:10px;">
             <button type="button" id="ei-chauffer">Chauffer</button>
             <button type="button" id="ei-refroidir">Refroidir</button>
@@ -507,10 +503,12 @@
 
       canvas1 = mount.querySelector('#ei-canvas1'); ctx1 = canvas1.getContext('2d');
       hist1 = mount.querySelector('#ei-hist1'); histCtx1 = hist1.getContext('2d');
+      dgraph1 = mount.querySelector('#ei-dgraph1'); dgraphCtx1 = dgraph1.getContext('2d');
       canvas2 = mount.querySelector('#ei-canvas2'); ctx2 = canvas2.getContext('2d');
       hist2 = mount.querySelector('#ei-hist2'); histCtx2 = hist2.getContext('2d');
       canvas3 = mount.querySelector('#ei-canvas3'); ctx3 = canvas3.getContext('2d');
       hist3 = mount.querySelector('#ei-hist3'); histCtx3 = hist3.getContext('2d');
+      dgraph3 = mount.querySelector('#ei-dgraph3'); dgraphCtx3 = dgraph3.getContext('2d');
       graph3 = mount.querySelector('#ei-graph3'); graphCtx3 = graph3.getContext('2d');
       wire();
       updateSim3Buttons();

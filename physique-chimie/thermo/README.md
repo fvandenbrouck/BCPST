@@ -152,10 +152,12 @@ collisions élastiques que les ateliers 0 et 4). Trois simulations
 indépendantes, chacune donnant un rôle différent à T :
 
 1. **Compression à T fixée** — un thermostat impose ⟨v²⟩ = 2T à chaque image
-   (T est un réglage, comme dans l'atelier 0) : deux barres horizontales à
-   échelle fixe, U mesurée (Σ ½mv²) et T mesurée, permettent de vérifier que
-   U ne bouge pas quand on change Volume/N tant que la barre T reste à la
-   même hauteur — U ne dépend que de T (première loi de Joule).
+   (T est un réglage, comme dans l'atelier 0) : un graphe à échelle fixe
+   (ΔT en abscisse, ΔU en ordonnée, variations par rapport à l'état de
+   départ de la simulation) affiche un point qui reste à l'origine tant
+   qu'on ne bouge que Volume/N, et se déplace le long de la droite théorique
+   ΔU = N·ΔT dès qu'on bouge T — U ne dépend que de T (première loi de
+   Joule).
 2. **Détente de Joule–Gay-Lussac** — aucun thermostat : T n'est plus un
    réglage mais une grandeur mesurée. Une cloison fixe (pas un piston : elle
    ne bouge pas) sépare initialement le gaz du vide ; en la retirant, aucun
@@ -172,7 +174,10 @@ indépendantes, chacune donnant un rôle différent à T :
    ajoute un point (ΔT mesurée, Q) sur un graphe à échelle fixe, à comparer à
    la droite théorique Q = N·ΔT (pente N, valeur 2D de C_v extensif) — la
    mesure de C_v se lit dans l'alignement des points sur cette droite,
-   plutôt que dans un unique rapport Q/ΔT affiché en texte. Le texte
+   plutôt que dans un unique rapport Q/ΔT affiché en texte. Un second graphe,
+   de même forme (ΔT, ΔU), partagé avec la simulation 1, affiche en plus un
+   point unique mesurant la dérive cumulée depuis l'état de départ de la
+   simulation. Le texte
    souligne explicitement que c'est ΔU = Q qui s'applique ici (volume fixé),
    et non ΔH = Q comme en calorimétrie usuelle à l'air libre (pression
    fixée) — une distinction reprise dans le quizz.
