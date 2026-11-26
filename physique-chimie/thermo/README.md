@@ -55,9 +55,10 @@ physique-chimie/thermo/
     grading-engine.js               Moteur de correction QCM/numérique (copié depuis ir/, cf. atelier 0)
     ui-components.js                 Composants de question/exercice d'entraînement (copié depuis ir/)
     app.js                             Routeur (hash) et orchestration
-    atelier-0.js, …, atelier-4.js        Un fichier par atelier, enregistré dans window.ThermoAteliers
+    atelier-0.js, …, atelier-5.js        Un fichier par atelier, enregistré dans window.ThermoAteliers
   data/videos.js           Catalogue des vidéos pédagogiques (seul fichier à modifier pour un lien)
   data/quiz-gaz-parfait.js Questions du quizz de l'atelier 0
+  data/quiz-energie-interne.js Questions du quizz de l'atelier 5
   tests/index.html          Suite de tests exécutée dans le navigateur, comme ir/tests/
 ```
 
@@ -143,6 +144,37 @@ autonome), questions dans `data/quiz-gaz-parfait.js`.
    `destroy()` que `js/app.js` appelle avant de changer de page, pour éviter
    toute double boucle.
 
+### Atelier 5 — D'où vient l'énergie interne ?
+
+Ouvre la boîte noire U des ateliers 1 à 4 : U est une somme d'énergies
+cinétiques microscopiques, $U = \sum_i \frac12 m v_i^2$ (disques durs, mêmes
+collisions élastiques que les ateliers 0 et 4). Trois simulations
+indépendantes, chacune donnant un rôle différent à T :
+
+1. **Compression à T fixée** — un thermostat impose ⟨v²⟩ = 2T à chaque image
+   (T est un réglage, comme dans l'atelier 0) : on vérifie que U mesurée
+   (Σ ½mv²) reste égale à U attendue (N·T) quel que soit le réglage
+   Volume/N — U ne dépend que de T (première loi de Joule).
+2. **Détente de Joule–Gay-Lussac** — aucun thermostat : T n'est plus un
+   réglage mais une grandeur mesurée. Une cloison fixe (pas un piston : elle
+   ne bouge pas) sépare initialement le gaz du vide ; en la retirant, aucun
+   travail n'est fourni (W = 0) et l'enceinte reste isolée (Q = 0). U mesurée
+   juste avant et après l'ouverture sont affichées côte à côte pour confirmer
+   ΔU = 0.
+3. **Chauffage isochore (calorimétrie)** — enceinte rigide sans piston
+   (W = 0 quoi qu'il arrive), un transfert thermique Q connu est injecté par
+   paliers et ΔT est mesurée sur l'ensemble des particules, d'où
+   $C_v^{mesuré} = Q/(N\Delta T)$, à comparer à la valeur théorique 2D (= 1).
+   Le texte souligne explicitement que c'est ΔU = Q qui s'applique ici (volume
+   fixé), et non ΔH = Q comme en calorimétrie usuelle à l'air libre (pression
+   fixée) — une distinction reprise dans le quizz.
+
+En 2D (2 degrés de liberté de translation), l'équipartition donne exactement
+U = N·k_B·T (k_B = 1, m = 1) ; le texte fait le pont vers le résultat 3D du
+programme (3 degrés de liberté, C_v = 3R/2 pour un monoatomique, déjà utilisé
+dans les ateliers 1 à 3). Un quizz de 6 questions (`data/quiz-energie-interne.js`)
+clôt l'atelier, même mécanique socratique que les autres quizz du module.
+
 Chaque atelier commence par un encadré « pont » (ce que l'étudiante a vu au
 lycée → ce qu'elle retrouvera en BCPST1) et suit la pédagogie
 prédire/observer/expliquer : avant de lancer une simulation, elle prédit
@@ -189,8 +221,8 @@ l'adresse de la vidéo.
 des charges (détente isotherme, détentes/compressions brutales, chauffages
 isochore/isobare, segments adiabatiques avec vérification numérique
 −∫P dV ≈ C_v·ΔT, cohérence ΔU = W + Q, indépendance de ΔU au chemin dans
-l'atelier 2) ainsi que l'intégrité du catalogue de vidéos et des questions du
-quizz de l'atelier 0 (via `GradingEngine`). **114/114 tests réussis** lors de
+l'atelier 2) ainsi que l'intégrité du catalogue de vidéos et des questions des
+quizz des ateliers 0 et 5 (via `GradingEngine`). **149/149 tests réussis** lors de
 la dernière exécution.
 
 ## Instructions pour lancer localement l'application

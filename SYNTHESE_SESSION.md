@@ -3,7 +3,7 @@
 > **À lire en premier dans tout nouveau fil de discussion sur ce projet.**
 > Ce fichier documente l'état réel du projet, les arbitrages pris en cours de route (au-delà du cahier des charges initial) et les consignes à respecter pour continuer sans rupture. Le cahier des charges complet et stable est dans [`CAHIER_DES_CHARGES.md`](CAHIER_DES_CHARGES.md) (copie verbatim du brief initial, ne pas le modifier). **Ce fichier-ci doit être mis à jour à la fin de chaque session de travail** (nouveaux modules construits, nouvelles décisions, nouveaux points en attente).
 
-Dernière mise à jour : **2026-11-26** (ajout de l'atelier 0 du module Thermodynamique, cf. §9 ci-dessous ; le module lui-même a été ajouté le 2026-11-24, cf. §8 — ce fichier n'avait pas été mis à jour depuis la fin de la Phase 2 PC le 2026-08-22 avant cela, alors que `git log` montre que plusieurs modules ont été construits entre-temps sans mise à jour correspondante de ce fichier : RMN du proton, Spectroscopie infrarouge, 60 exercices de nomenclature, identification par prénom. **Se fier à `git log --oneline` et à `assets/js/modules-registry.js` pour l'état réel du dépôt, pas uniquement à ce fichier**, tant que ces modules n'auront pas été documentés ici rétroactivement.).
+Dernière mise à jour : **2026-11-26** (ajout de l'atelier 5 du module Thermodynamique, cf. §10 ci-dessous ; atelier 0 ajouté le même jour, cf. §9 ; le module lui-même a été ajouté le 2026-11-24, cf. §8 — ce fichier n'avait pas été mis à jour depuis la fin de la Phase 2 PC le 2026-08-22 avant cela, alors que `git log` montre que plusieurs modules ont été construits entre-temps sans mise à jour correspondante de ce fichier : RMN du proton, Spectroscopie infrarouge, 60 exercices de nomenclature, identification par prénom. **Se fier à `git log --oneline` et à `assets/js/modules-registry.js` pour l'état réel du dépôt, pas uniquement à ce fichier**, tant que ces modules n'auront pas été documentés ici rétroactivement.).
 
 ---
 
@@ -335,3 +335,65 @@ quand celle-ci faisait 4 caractères (ex. « 12.0 »).
 quizz — identifiants uniques, bornes de l'index `correct`, vérification via
 `GradingEngine` que la bonne réponse est notée correcte et qu'une mauvaise
 réponse ne l'est pas).
+
+## 10. Atelier 5 du module Thermodynamique — ajouté le 2026-11-26
+
+Nouvel atelier **« D'où vient l'énergie interne ? »**, ajouté en dernière
+position de la navigation. Né d'une discussion exploratoire avec
+l'utilisateur sur comment illustrer la partie du programme BCPST1 sur
+l'énergie interne : deux pistes envisagées (une microscopique/cinétique,
+une calorimétrique à l'air libre), l'utilisateur a fait remarquer que la
+calorimétrie usuelle se fait au contact de l'atmosphère (P_a imposée), donc
+c'est l'enthalpie qui intervient (ΔH = Q), pas l'énergie interne — la
+seconde piste a donc été abandonnée (trop proche d'une redite de ΔH = Q déjà
+couverte ailleurs) au profit d'un atelier unique combinant l'approche
+microscopique **et** une calorimétrie isochore (volume fixé, donc ΔU = Q
+y est bien licite), pour que la distinction ΔU = Q / ΔH = Q reste le fil
+rouge de l'atelier plutôt qu'un pré-requis implicite.
+
+**Contenu** (`js/atelier-5.js`) : ouvre la boîte noire U des ateliers 1 à 4
+— $U = \sum_i \frac12 m v_i^2$, mesurée directement en sommant l'énergie
+cinétique des particules (disques durs, mêmes collisions élastiques que les
+ateliers 0 et 4). Trois simulations indépendantes (100 particules chacune),
+qui donnent chacune un rôle différent à T :
+
+1. *Compression à T fixée* — thermostat actif (⟨v²⟩ = 2T à chaque image,
+   comme l'atelier 0) : T est un réglage. Vérifie que U mesurée = N·T quel
+   que soit le volume.
+2. *Détente de Joule–Gay-Lussac* — **aucun thermostat** : T devient une
+   grandeur mesurée, pas un réglage. Une cloison fixe (pas un piston —
+   aucun travail à son retrait) sépare le gaz du vide ; l'enceinte reste
+   isolée. U mesurée juste avant/après l'ouverture confirme ΔU = 0 au
+   dix-millième près (vérifié en session : 170,18 → 170,18, ΔU = +0,000).
+3. *Chauffage isochore (calorimétrie)* — **aucun thermostat** non plus,
+   enceinte rigide sans piston (W = 0 par construction). Un transfert
+   thermique Q connu est injecté par paliers (bouton, +20 u.a. par clic) et
+   ΔT est mesurée sur l'ensemble réel des particules, d'où
+   $C_v^{mesuré} = Q/(N\Delta T)$ — vérifié en session : après 5 clics
+   (Q = 100,0), ΔT mesurée = +1,00, $C_v^{mesuré}$ = 1,00, exactement la
+   valeur théorique 2D. Le texte souligne explicitement que c'est le
+   caractère isochore (W = 0) qui légitime ΔU = Q ici, par contraste avec
+   une calorimétrie à l'air libre (P fixée, ΔH = Q) — la distinction au
+   cœur de la discussion de conception est reprise comme question de
+   quizz (`ei-q4`).
+
+Le texte fait explicitement le pont entre l'équipartition 2D du simulateur
+(U = N k_B T, 2 degrés de liberté de translation) et le résultat 3D du
+programme (C_v = 3R/2 pour un monoatomique, déjà utilisé dans les
+ateliers 1 à 3), plutôt que de laisser cette différence 2D/3D implicite.
+
+**Quizz** (6 questions, `data/quiz-energie-interne.js`) : U(T) seule pour un
+gaz parfait ; W = Q = 0 en détente de Joule–Gay-Lussac ; calcul numérique
+ΔT = Q/C_v ; pourquoi ΔU = Q ici et pas ΔH = Q (cf. ci-dessus) ; pont
+2D→3D sur C_v ; et un rappel que W et Q peuvent être individuellement
+non nuls même quand leur somme (ΔU) est nulle (compression isotherme).
+
+**Tests** : `tests/index.html` passe à **149/149** (35 nouveaux tests sur le
+quizz de l'atelier 5, même structure que ceux de l'atelier 0).
+
+**Performance** : mesure de fps par `requestAnimationFrame` faussée par le
+fait que l'onglet n'était pas au premier plan dans le panneau de prévisualisation
+(throttling du navigateur, ~1-2 fps mesurés). Vérifié autrement : un
+benchmark synchrone direct du coût O(N²) des trois boucles de collisions
+combinées (3×100 particules) donne environ 0,02 ms par image combinée, très
+loin du budget de 16,7 ms pour 60 fps — aucun problème de performance réel.

@@ -27,7 +27,8 @@
     { id: 'atelier-1', n: 1, titre: 'Piston, gaz et chemins' },
     { id: 'atelier-2', n: 2, titre: 'Tracer son chemin de A à B' },
     { id: 'atelier-3', n: 3, titre: 'Frontières et bilan' },
-    { id: 'atelier-4', n: 4, titre: 'Gaz microscopique' }
+    { id: 'atelier-4', n: 4, titre: 'Gaz microscopique' },
+    { id: 'atelier-5', n: 5, titre: "D'où vient l'énergie interne ?" }
   ];
 
   function topNav(current) {
@@ -78,7 +79,7 @@
     body.innerHTML = `
       <div class="card">
         <h3>Thermodynamique : travail, transfert thermique et bilans</h3>
-        <p>Ce module accompagne une série de vidéos de cours : il sert à manipuler, prédire et comparer — pas à remplacer le cours. Quatre ateliers, de la manipulation d'un piston à une simulation microscopique de gaz.</p>
+        <p>Ce module accompagne une série de vidéos de cours : il sert à manipuler, prédire et comparer — pas à remplacer le cours. Six ateliers, de la loi des gaz parfaits à l'origine microscopique de l'énergie interne.</p>
         <p class="m-meta">Programme BCPST1, thème E — système thermodynamique, gaz parfait, premier principe, enthalpie (codes E.1, E.2).</p>
       </div>
       <div class="module-grid">${cards}</div>

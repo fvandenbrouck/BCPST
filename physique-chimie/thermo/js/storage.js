@@ -13,7 +13,8 @@
       atelier1: {},
       atelier2: { cheminsRetenus: [] },
       atelier3: {},
-      atelier4: {}
+      atelier4: {},
+      atelier5: {}
     };
   }
 
