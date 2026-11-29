@@ -138,9 +138,26 @@ se fige au clic sur « Retirer la cloison », et « après » ne s'affiche
 (remplaçant un compte à rebours, « Mélange en cours : mesure dans Xs ») que
 15 secondes plus tard, le temps que la diffusion homogénéise réellement le
 mélange — un nombre affiché trop tôt sous-estimerait la pression (la
-densité n'est pas encore uniforme près des parois mesurées).
+densité n'est pas encore uniforme près des parois mesurées). Une question
+de réflexion suit le mélange : un retour spontané à l'état séparé, par le
+seul jeu des collisions élastiques (réversibles en mécanique), n'est pas
+impossible mais statistiquement vertigineusement improbable — un premier
+aperçu qualitatif de l'irréversibilité, avant le second principe.
 
-**Troisième simulation : gaz microscopique, fusionnée depuis l'ancien
+**Troisième simulation : mélange réglable de deux gaz.** Les deux gaz
+restent mélangés en permanence dans la même enceinte (pas de cloison), avec
+un thermostat qui impose T comme dans la première simulation. Quatre
+réglages indépendants — T, le volume, et les nombres de particules
+$n_{ocre}$ et $n_{bleu}$ — pilotent une mesure en direct : fractions
+molaires $x_{ocre}$, $x_{bleu}$ (calcul direct) et pressions partielles
+$P_{ocre}$, $P_{bleu}$ (mesurées indépendamment par les chocs de chaque
+couleur sur les parois gauche et mobile), plus leur somme $P_{totale}$ et
+la vérification $P_{ocre}/P_{totale} = x_{ocre}$. Un encadré « prédis »
+illustre l'indépendance des pressions partielles : augmenter $n_{ocre}$ à
+$V$, $T$ et $n_{bleu}$ fixés ne change pas $P_{bleu}$ (vérifié en session :
+$P_{bleu}$ reste à 0,06 u.a. quand $n_{ocre}$ passe de 60 à 100).
+
+**Quatrième simulation : gaz microscopique, fusionnée depuis l'ancien
 atelier « Gaz microscopique » (fichier `js/atelier-4.js`, supprimé).**
 Explicitement qualitative (curseurs agitation/volume plutôt que T et
 Volume/N, ~150 disques durs) : option d'interaction attractive simplifiée

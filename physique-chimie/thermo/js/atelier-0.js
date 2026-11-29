@@ -35,9 +35,21 @@
  * de Joule–Gay-Lussac de l'atelier 1 : aucun travail, aucun transfert
  * thermique, ΔU = 0), le volume accessible à chaque gaz double : sa
  * pression partielle est divisée par deux, mais la somme des deux
- * (pression totale) ne change pas — c'est la loi de Dalton.
+ * (pression totale) ne change pas — c'est la loi de Dalton. Une question
+ * de réflexion suit : un retour spontané à l'état séparé, par le seul jeu
+ * des collisions, n'est pas impossible en mécanique (les chocs élastiques
+ * sont réversibles) mais statistiquement vertigineusement improbable —
+ * premier aperçu qualitatif de l'irréversibilité.
  *
- * Troisième simulation (« Gaz microscopique ») : fusionnée depuis l'ancien
+ * Troisième simulation (mélange réglable) : les deux gaz, mélangés en
+ * permanence (pas de cloison), avec un thermostat qui impose T (comme la
+ * première simulation). T, le volume et les nombres de particules n_ocre
+ * et n_bleu sont des réglages ; les fractions molaires x_ocre, x_bleu et
+ * les pressions partielles P_ocre, P_bleu (mesurées indépendamment, sur
+ * les parois gauche et mobile) sont affichées en direct, ainsi que leur
+ * somme P_totale — et la vérification P_ocre/P_totale = x_ocre.
+ *
+ * Quatrième simulation (« Gaz microscopique ») : fusionnée depuis l'ancien
  * atelier 5 (fichier `atelier-4.js`, supprimé), explicitement qualitative —
  * curseurs agitation/volume (pas T/Volume-N), option d'interaction
  * attractive simplifiée (Lennard-Jones), comparaison à la tendance
@@ -60,6 +72,9 @@
   const DALTON_T = 1.5; // température fixe (pas de curseur dans cette simulation)
   const DALTON_WINDOW = 150; // fenêtre glissante plus longue que WINDOW_FRAMES : moins de particules par gaz, donc plus de bruit à lisser
   const DALTON_SETTLE_FRAMES = 900; // 15 s à 60 fps : délai laissé à la diffusion avant de figer la pression « après »
+
+  const MIX_H = 300;
+  const MIX_WINDOW = 150; // même choix que DALTON_WINDOW (peu de particules par gaz)
 
   const MIC_WINDOW_FRAMES = 40; // fenêtre glissante pour la pression qualitative (~0,66 s à 60 fps)
   const MIC_HIST_VMAX = 9; // échelle fixe de l'histogramme qualitatif (curseur agitation : 0,3 à 3,0)
@@ -84,6 +99,7 @@
     if (!STATE.atelier0.input) STATE.atelier0.input = defaultInput();
     if (!STATE.atelier0.quiz) STATE.atelier0.quiz = { index: 0, results: [] };
     if (!STATE.atelier0.micro) STATE.atelier0.micro = defaultMicInput();
+    if (!STATE.atelier0.mix) STATE.atelier0.mix = defaultMixInput();
     const input = STATE.atelier0.input;
 
     let particles = [];
@@ -258,6 +274,130 @@
       }
       const btn = el('#dalton-ouvrir');
       if (btn) btn.textContent = dividerDaltonActive ? 'Retirer la cloison' : 'Recommencer';
+    }
+
+    // ---- Mélange réglable de deux gaz (loi de Dalton, régime stationnaire) ----
+    function defaultMixInput() {
+      return { T: 1.5, volume: 1.0, nOcre: 60, nBleu: 40, predictions: { mixNOcre: null } };
+    }
+    let particlesMix = [];
+    let impulseOcreMix = [], impulseBleuMix = [];
+    let mixCanvas, mixCtx;
+
+    function pistonXMix() { return CANVAS_W * STATE.atelier0.mix.volume; }
+
+    function initMix() {
+      const mixInput = STATE.atelier0.mix;
+      particlesMix = [];
+      const w = pistonXMix();
+      [['ocre', mixInput.nOcre], ['bleu', mixInput.nBleu]].forEach(([species, n]) => {
+        for (let i = 0; i < n; i++) {
+          const speed = Math.sqrt(2 * mixInput.T) * (0.5 + Math.random());
+          const angle = Math.random() * Math.PI * 2;
+          particlesMix.push({
+            x: R + Math.random() * (w - 2 * R),
+            y: R + Math.random() * (MIX_H - 2 * R),
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            species
+          });
+        }
+      });
+      impulseOcreMix = []; impulseBleuMix = [];
+    }
+
+    function mixArea() { return pistonXMix() * MIX_H; }
+
+    function stepMix() {
+      const mixInput = STATE.atelier0.mix;
+      // Thermostat : T est ici un réglage (comme dans la première
+      // simulation de l'atelier), pas une grandeur mesurée.
+      let sumSq = 0;
+      particlesMix.forEach(p => { sumSq += p.vx * p.vx + p.vy * p.vy; });
+      const msq = sumSq / (particlesMix.length || 1);
+      if (msq > 1e-9) {
+        const factor = Math.sqrt(2 * mixInput.T / msq);
+        particlesMix.forEach(p => { p.vx *= factor; p.vy *= factor; });
+      }
+
+      const w = pistonXMix();
+      let implOcre = 0, implBleu = 0;
+      particlesMix.forEach(p => {
+        p.x += p.vx; p.y += p.vy;
+        if (p.y < R) { p.y = R; p.vy = -p.vy; }
+        else if (p.y > MIX_H - R) { p.y = MIX_H - R; p.vy = -p.vy; }
+        let impulse = 0;
+        if (p.x < R) { p.x = R; impulse = 2 * Math.abs(p.vx); p.vx = -p.vx; }
+        else if (p.x > w - R) { p.x = w - R; impulse = 2 * Math.abs(p.vx); p.vx = -p.vx; }
+        if (impulse > 0) { if (p.species === 'ocre') implOcre += impulse; else implBleu += impulse; }
+      });
+
+      for (let i = 0; i < particlesMix.length; i++) {
+        for (let j = i + 1; j < particlesMix.length; j++) {
+          const a = particlesMix[i], b = particlesMix[j];
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const d2 = dx * dx + dy * dy;
+          const minD = 2 * R;
+          if (d2 < minD * minD && d2 > 1e-6) {
+            const d = Math.sqrt(d2);
+            const nx = dx / d, ny = dy / d;
+            const overlap = minD - d;
+            a.x -= nx * overlap / 2; a.y -= ny * overlap / 2;
+            b.x += nx * overlap / 2; b.y += ny * overlap / 2;
+            const relVx = b.vx - a.vx, relVy = b.vy - a.vy;
+            const relN = relVx * nx + relVy * ny;
+            if (relN < 0) {
+              a.vx += relN * nx; a.vy += relN * ny;
+              b.vx -= relN * nx; b.vy -= relN * ny;
+            }
+          }
+        }
+      }
+
+      impulseOcreMix.push(implOcre); if (impulseOcreMix.length > MIX_WINDOW) impulseOcreMix.shift();
+      impulseBleuMix.push(implBleu); if (impulseBleuMix.length > MIX_WINDOW) impulseBleuMix.shift();
+    }
+
+    function pMixMeasured(arr) {
+      if (!arr.length) return 0;
+      const meanImpulse = arr.reduce((a, b) => a + b, 0) / arr.length;
+      return DISPLAY_K * meanImpulse / (2 * MIX_H); // deux parois comptées (gauche + piston), comme pour la loi de Dalton
+    }
+    function pMixAttendue(n) { return DISPLAY_K * n * STATE.atelier0.mix.T / mixArea(); }
+
+    function drawMix() {
+      if (!mixCtx) return;
+      const w = pistonXMix();
+      mixCtx.clearRect(0, 0, CANVAS_W, MIX_H);
+      mixCtx.fillStyle = '#1d1a14';
+      mixCtx.fillRect(0, 0, CANVAS_W, MIX_H);
+      mixCtx.strokeStyle = '#6b6354';
+      mixCtx.lineWidth = 2;
+      mixCtx.strokeRect(1, 1, w - 2, MIX_H - 2);
+      particlesMix.forEach(p => {
+        mixCtx.fillStyle = p.species === 'ocre' ? '#E8DCC0' : '#7FB3D5';
+        mixCtx.beginPath();
+        mixCtx.arc(p.x, p.y, R, 0, Math.PI * 2);
+        mixCtx.fill();
+      });
+    }
+
+    function updateMixReadouts() {
+      const mixInput = STATE.atelier0.mix;
+      const el = (id) => mount.querySelector(id);
+      const nTotal = mixInput.nOcre + mixInput.nBleu;
+      const xOcre = mixInput.nOcre / nTotal, xBleu = mixInput.nBleu / nTotal;
+      const pOcre = pMixMeasured(impulseOcreMix), pBleu = pMixMeasured(impulseBleuMix);
+      const pTotal = pOcre + pBleu;
+      if (el('#mix-n-ocre-val')) el('#mix-n-ocre-val').textContent = mixInput.nOcre;
+      if (el('#mix-n-bleu-val')) el('#mix-n-bleu-val').textContent = mixInput.nBleu;
+      if (el('#mix-x-ocre')) el('#mix-x-ocre').textContent = xOcre.toFixed(2);
+      if (el('#mix-x-bleu')) el('#mix-x-bleu').textContent = xBleu.toFixed(2);
+      if (el('#mix-x-ocre-bis')) el('#mix-x-ocre-bis').textContent = xOcre.toFixed(2);
+      if (el('#mix-p-ocre')) el('#mix-p-ocre').textContent = pOcre.toFixed(2);
+      if (el('#mix-p-bleu')) el('#mix-p-bleu').textContent = pBleu.toFixed(2);
+      if (el('#mix-p-total')) el('#mix-p-total').textContent = pTotal.toFixed(2);
+      if (el('#mix-verif')) el('#mix-verif').textContent = pTotal > 1e-6 ? (pOcre / pTotal).toFixed(2) : '—';
     }
 
     // ---- Gaz microscopique (qualitatif, fusionné depuis l'ancien atelier 5) ----
@@ -573,6 +713,9 @@
       drawFrameMic();
       drawHistogramMic();
       updateJaugesMic(micDiag);
+      stepMix();
+      drawMix();
+      updateMixReadouts();
       rafId = requestAnimationFrame(loop);
     }
 
@@ -729,6 +872,77 @@
           <p class="m-meta">Chaque pression partielle est divisée par deux (le volume accessible à chaque gaz double), mais leur somme — la pression totale — ne change pas : c'est la loi de Dalton, $P_{totale} = P_{ocre} + P_{bleu}$. Les valeurs « avant » et « après » sont des moyennes figées, pas des mesures qui fluctuent en continu.</p>
         </div>
 
+        <div class="predict-box">
+          <h4>Après le mélange — réfléchis</h4>
+          <p style="font-size:13.5px;margin:0 0 4px;"><b>Si tu laissais la simulation tourner indéfiniment, par le seul jeu des collisions élastiques (sans intervention extérieure), un retour à l'état initial — tout l'ocre à gauche, tout le bleu à droite — serait…</b></p>
+          <div class="predict-row" data-key="irreversibilite">
+            <button data-val="impossible">Impossible</button>
+            <button data-val="possible">Possible</button>
+            <button data-val="improbable">Très peu probable</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Un mélange ne se « démélange » pas tout seul</h3>
+          <p>Les lois du choc élastique sont parfaitement réversibles : rien, en mécanique, n'interdit qu'une suite de collisions ramène exactement chaque disque ocre à gauche et chaque disque bleu à droite — ce n'est donc pas <i>impossible</i>, au sens strict. Mais avec ${DALTON_N * 2} particules, le nombre de configurations « mélangées » est si vertigineusement plus grand que le nombre de configurations « séparées » que l'attendre reviendrait à attendre un temps bien plus long que l'âge de l'Univers. En pratique, un mélange ne se « démélange » jamais spontanément : c'est un premier aperçu de ce qui deviendra, plus tard dans tes études, le second principe de la thermodynamique et la notion d'irréversibilité.</p>
+        </div>
+
+        <div class="card">
+          <h3>Régler un mélange de deux gaz</h3>
+          <p>Ici, les deux gaz sont mélangés en permanence dans une même enceinte (pas de cloison). Règle leur nombre de particules, le volume et la température : la simulation affiche en direct la fraction molaire et la pression partielle de chacun, ainsi que la pression totale.</p>
+        </div>
+
+        <div class="predict-box">
+          <h4>Avant de manipuler — prédis</h4>
+          <p style="font-size:13.5px;margin:0 0 4px;"><b>Si tu augmentes le nombre de particules ocre (V, T et le nombre de particules bleu restant fixés), la pression partielle du bleu $P_{bleu}$ va…</b></p>
+          <div class="predict-row" data-key="mixNOcre">
+            <button data-val="augmenter">Augmenter</button>
+            <button data-val="diminuer">Diminuer</button>
+            <button data-val="stable">Rester stable</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Commandes</h3>
+          <div class="ctrl-row">
+            <label>T (température, u.a.) : <span class="ctrl-value" id="mix-val-T">${STATE.atelier0.mix.T.toFixed(1)}</span></label>
+            <input type="range" id="mix-T" min="0.3" max="3.0" step="0.1" value="${STATE.atelier0.mix.T}">
+          </div>
+          <div class="ctrl-row">
+            <label>Volume (paroi mobile) : <span class="ctrl-value" id="mix-val-volume">${(STATE.atelier0.mix.volume * 100).toFixed(0)} %</span></label>
+            <input type="range" id="mix-volume" min="0.2" max="1.0" step="0.02" value="${STATE.atelier0.mix.volume}">
+          </div>
+          <div class="ctrl-row">
+            <label>Nombre de particules ocre, $n_{ocre}$ : <span class="ctrl-value" id="mix-val-n-ocre">${STATE.atelier0.mix.nOcre}</span></label>
+            <input type="range" id="mix-n-ocre" min="10" max="100" step="5" value="${STATE.atelier0.mix.nOcre}">
+          </div>
+          <div class="ctrl-row">
+            <label>Nombre de particules bleu, $n_{bleu}$ : <span class="ctrl-value" id="mix-val-n-bleu">${STATE.atelier0.mix.nBleu}</span></label>
+            <input type="range" id="mix-n-bleu" min="10" max="100" step="5" value="${STATE.atelier0.mix.nBleu}">
+          </div>
+        </div>
+
+        <div class="gaz-canvas-row">
+          <div class="gaz-canvas-wrap"><canvas id="mix-canvas" width="${CANVAS_W}" height="${MIX_H}"></canvas></div>
+        </div>
+
+        <div class="card">
+          <h3>Mesures</h3>
+          <div class="etat-grid">
+            <div class="etat-card"><div class="e-label">$n_{ocre}$</div><div class="e-value" id="mix-n-ocre-val">—</div></div>
+            <div class="etat-card"><div class="e-label">$n_{bleu}$</div><div class="e-value" id="mix-n-bleu-val">—</div></div>
+            <div class="etat-card"><div class="e-label">$x_{ocre}$</div><div class="e-value" id="mix-x-ocre">—</div></div>
+            <div class="etat-card"><div class="e-label">$x_{bleu}$</div><div class="e-value" id="mix-x-bleu">—</div></div>
+          </div>
+          <div class="etat-grid" style="margin-top:10px;">
+            <div class="etat-card"><div class="e-label">$P_{ocre}$</div><div class="e-value" id="mix-p-ocre">—</div></div>
+            <div class="etat-card"><div class="e-label">$P_{bleu}$</div><div class="e-value" id="mix-p-bleu">—</div></div>
+            <div class="etat-card"><div class="e-label">$P_{totale}$</div><div class="e-value" id="mix-p-total">—</div></div>
+          </div>
+          <div class="gp-combined">$P_{ocre}/P_{totale}$ = <span id="mix-verif">—</span> — à comparer à $x_{ocre}$ = <span id="mix-x-ocre-bis">—</span> (ci-dessus) : la loi de Dalton prévoit qu'ils sont égaux.</div>
+          <p class="m-meta">T et le volume sont des réglages (comme dans la première simulation de cet atelier) ; $x_{ocre}$, $x_{bleu}$, $P_{ocre}$, $P_{bleu}$ et $P_{totale}$ sont mesurés.</p>
+        </div>
+
         <div class="card">
           <h3>Gaz microscopique : une tendance qualitative</h3>
           <p>Cette troisième simulation complète les deux précédentes avec une interaction optionnelle entre particules (attraction de type Lennard-Jones), au prix d'une comparaison seulement qualitative à la loi des gaz parfaits (une tendance, pas une égalité exacte).</p>
@@ -815,6 +1029,8 @@
       micCanvasCtx = micCanvas.getContext('2d');
       micHistCanvas = mount.querySelector('#mic-hist-canvas');
       micHistCanvasCtx = micHistCanvas.getContext('2d');
+      mixCanvas = mount.querySelector('#mix-canvas');
+      mixCtx = mixCanvas.getContext('2d');
       wire();
       renderClapeyron();
       renderQuiz();
@@ -880,6 +1096,32 @@
         draw();
         initParticlesMic();
       });
+
+      mount.querySelector('#mix-T').addEventListener('input', (ev) => {
+        STATE.atelier0.mix.T = parseFloat(ev.target.value);
+        mount.querySelector('#mix-val-T').textContent = STATE.atelier0.mix.T.toFixed(1);
+        persist();
+      });
+      mount.querySelector('#mix-volume').addEventListener('input', (ev) => {
+        const mixInput = STATE.atelier0.mix;
+        mixInput.volume = parseFloat(ev.target.value);
+        mount.querySelector('#mix-val-volume').textContent = (mixInput.volume * 100).toFixed(0) + ' %';
+        const w = pistonXMix();
+        particlesMix.forEach(p => { if (p.x > w - R) p.x = w - R; });
+        persist();
+      });
+      mount.querySelector('#mix-n-ocre').addEventListener('input', (ev) => {
+        STATE.atelier0.mix.nOcre = parseInt(ev.target.value, 10);
+        mount.querySelector('#mix-val-n-ocre').textContent = STATE.atelier0.mix.nOcre;
+        persist();
+        initMix();
+      });
+      mount.querySelector('#mix-n-bleu').addEventListener('input', (ev) => {
+        STATE.atelier0.mix.nBleu = parseInt(ev.target.value, 10);
+        mount.querySelector('#mix-val-n-bleu').textContent = STATE.atelier0.mix.nBleu;
+        persist();
+        initMix();
+      });
     }
 
     function startLoopIfNeeded() {
@@ -889,6 +1131,7 @@
     draw();
     initParticles();
     initDalton();
+    initMix();
     initParticlesMic();
     startLoopIfNeeded();
 

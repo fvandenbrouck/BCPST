@@ -3,7 +3,7 @@
 > **À lire en premier dans tout nouveau fil de discussion sur ce projet.**
 > Ce fichier documente l'état réel du projet, les arbitrages pris en cours de route (au-delà du cahier des charges initial) et les consignes à respecter pour continuer sans rupture. Le cahier des charges complet et stable est dans [`CAHIER_DES_CHARGES.md`](CAHIER_DES_CHARGES.md) (copie verbatim du brief initial, ne pas le modifier). **Ce fichier-ci doit être mis à jour à la fin de chaque session de travail** (nouveaux modules construits, nouvelles décisions, nouveaux points en attente).
 
-Dernière mise à jour : **2026-11-29** (loi de Dalton : mesure « après » figée au lieu de continue, cf. §14 ci-dessous ; fusion de l'ancien atelier « Gaz microscopique » dans l'atelier 0, cf. §13 ; loi de Dalton ajoutée à l'atelier 0, cf. §12 ; réordonnancement des ateliers, cf. §11 ; ajout de l'atelier 5 le 2026-11-26, cf. §10 ; atelier 0 ajouté le même jour, cf. §9 ; le module lui-même a été ajouté le 2026-11-24, cf. §8 — ce fichier n'avait pas été mis à jour depuis la fin de la Phase 2 PC le 2026-08-22 avant cela, alors que `git log` montre que plusieurs modules ont été construits entre-temps sans mise à jour correspondante de ce fichier : RMN du proton, Spectroscopie infrarouge, 60 exercices de nomenclature, identification par prénom. **Se fier à `git log --oneline` et à `assets/js/modules-registry.js` pour l'état réel du dépôt, pas uniquement à ce fichier**, tant que ces modules n'auront pas été documentés ici rétroactivement.).
+Dernière mise à jour : **2026-11-29** (question d'irréversibilité et simulation « mélange réglable », cf. §15 ci-dessous ; loi de Dalton : mesure « après » figée au lieu de continue, cf. §14 ; fusion de l'ancien atelier « Gaz microscopique » dans l'atelier 0, cf. §13 ; loi de Dalton ajoutée à l'atelier 0, cf. §12 ; réordonnancement des ateliers, cf. §11 ; ajout de l'atelier 5 le 2026-11-26, cf. §10 ; atelier 0 ajouté le même jour, cf. §9 ; le module lui-même a été ajouté le 2026-11-24, cf. §8 — ce fichier n'avait pas été mis à jour depuis la fin de la Phase 2 PC le 2026-08-22 avant cela, alors que `git log` montre que plusieurs modules ont été construits entre-temps sans mise à jour correspondante de ce fichier : RMN du proton, Spectroscopie infrarouge, 60 exercices de nomenclature, identification par prénom. **Se fier à `git log --oneline` et à `assets/js/modules-registry.js` pour l'état réel du dépôt, pas uniquement à ce fichier**, tant que ces modules n'auront pas été documentés ici rétroactivement.).
 
 ---
 
@@ -598,3 +598,54 @@ Vérifié en session : clic → compte à rebours visible → valeurs figées ap
 après = 0,21, stables à la décimale près sur un second contrôle 5 s plus
 tard) ; clic sur Recommencer → tous les champs reviennent à « — » et la
 cloison réapparaît ; 149/149 tests toujours au vert.
+
+## 15. Question d'irréversibilité et simulation « mélange réglable » — 2026-11-29
+
+Deux ajouts à la loi de Dalton de l'atelier 0, sur demande de l'utilisateur.
+
+**1. Question de réflexion** après la simulation « cloison retirée » :
+« par le seul jeu des collisions, le retour à l'état initial est :
+impossible ? possible ? très peu probable ? ». Implémentée comme un
+`predict-row` classique (3 boutons) suivi d'un encadré donnant directement
+l'explication (pas de mécanisme de reveal différé comme pour un quizz noté
+— la réponse ne peut pas s'observer en laissant tourner la simulation, le
+temps d'attente réel étant par construction inatteignable). Réponse
+correcte : « très peu probable » — pas « impossible » au sens strict (les
+chocs élastiques sont réversibles en mécanique), mais avec 160 particules
+le nombre de configurations mélangées écrase si complètement celui des
+configurations séparées que l'attendre dépasserait l'âge de l'Univers.
+Premier aperçu qualitatif de l'irréversibilité, sans invoquer l'entropie
+(hors-programme à ce stade), en préparant le terrain pour le second
+principe.
+
+**2. Nouvelle simulation « mélange réglable »**, demandée depuis le tout
+début de la discussion sur la loi de Dalton mais pas encore construite
+(seule la simulation « cloison retirée » l'avait été jusqu'ici). Contexte
+important : contrairement à l'énoncé initial de l'utilisateur qui listait
+cinq grandeurs réglables (P_totale, T, V, n_ocre, n_bleu), ces cinq
+grandeurs ne sont PAS indépendantes pour un mélange de gaz parfaits — P_totale
+est entièrement déterminée par T, V, n_ocre et n_bleu via la loi des gaz
+parfaits (P_totale = (n_ocre+n_bleu)·T/V dans les unités du simulateur).
+Choix fait sans reposer la question à l'utilisateur (le reste de sa phrase,
+« la simulation affiche les valeurs de Ptotal, T, V, n_ocre, n_bleu »,
+confirmait que ces grandeurs sont à *afficher*, pas nécessairement
+chacune réglable séparément) : quatre réglages indépendants — T, V,
+n_ocre, n_bleu — et P_totale, x_ocre, x_bleu, P_ocre, P_bleu en lecture
+seule, calculés/mesurés. Même moteur de collisions élastiques que les
+deux autres simulations de l'atelier, mais ici les deux gaz sont mélangés
+dès le départ (pas de cloison) et un thermostat impose T (comme la
+première simulation de l'atelier), puisque T est ici un réglage, pas une
+grandeur mesurée. Mesure des pressions partielles par les chocs de chaque
+couleur sur les parois gauche et mobile (même convention « deux parois »
+que la simulation « cloison retirée », pour limiter le bruit). Une
+vérification numérique $P_{ocre}/P_{totale} = x_{ocre}$ est affichée.
+
+Vérifié en session : aucune erreur console ; avec $n_{ocre}=60$,
+$n_{bleu}=40$ ⇒ $x_{ocre}=0,60$, $x_{bleu}=0,40$, $P_{ocre}/P_{totale}
+\approx 0,63$ (proche de $x_{ocre}$, bruit de mesure normal) ; en
+augmentant $n_{ocre}$ à 100 (V, T, $n_{bleu}$ inchangés), $P_{bleu}$ reste
+à 0,06 u.a. (confirmant l'indépendance des pressions partielles, la
+prédiction attendue de l'encadré « prédis ») tandis que $P_{ocre}$ et
+$x_{ocre}$ augmentent bien ; affichage mobile (375 px) correct ; 149/149
+tests toujours au vert (aucun test automatisé dédié à cette simulation,
+comme pour la loi de Dalton).
