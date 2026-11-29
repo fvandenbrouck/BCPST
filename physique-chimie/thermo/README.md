@@ -132,7 +132,13 @@ de la cloison. Mesure des pressions partielles sur **les deux parois** qui
 confinent chaque gaz (pas une seule, contrairement à la pression principale
 de l'atelier) : avec seulement 80 particules par gaz, se limiter à une
 paroi rendait la mesure bien trop bruitée pour que la division par deux
-soit lisible.
+soit lisible. Les valeurs « avant » et « après » affichées sont des
+**moyennes figées**, pas des mesures qui fluctuent en continu : « avant »
+se fige au clic sur « Retirer la cloison », et « après » ne s'affiche
+(remplaçant un compte à rebours, « Mélange en cours : mesure dans Xs ») que
+15 secondes plus tard, le temps que la diffusion homogénéise réellement le
+mélange — un nombre affiché trop tôt sous-estimerait la pression (la
+densité n'est pas encore uniforme près des parois mesurées).
 
 **Troisième simulation : gaz microscopique, fusionnée depuis l'ancien
 atelier « Gaz microscopique » (fichier `js/atelier-4.js`, supprimé).**

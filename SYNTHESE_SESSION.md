@@ -3,7 +3,7 @@
 > **À lire en premier dans tout nouveau fil de discussion sur ce projet.**
 > Ce fichier documente l'état réel du projet, les arbitrages pris en cours de route (au-delà du cahier des charges initial) et les consignes à respecter pour continuer sans rupture. Le cahier des charges complet et stable est dans [`CAHIER_DES_CHARGES.md`](CAHIER_DES_CHARGES.md) (copie verbatim du brief initial, ne pas le modifier). **Ce fichier-ci doit être mis à jour à la fin de chaque session de travail** (nouveaux modules construits, nouvelles décisions, nouveaux points en attente).
 
-Dernière mise à jour : **2026-11-29** (fusion de l'ancien atelier « Gaz microscopique » dans l'atelier 0, cf. §13 ci-dessous ; loi de Dalton ajoutée à l'atelier 0, cf. §12 ; réordonnancement des ateliers, cf. §11 ; ajout de l'atelier 5 le 2026-11-26, cf. §10 ; atelier 0 ajouté le même jour, cf. §9 ; le module lui-même a été ajouté le 2026-11-24, cf. §8 — ce fichier n'avait pas été mis à jour depuis la fin de la Phase 2 PC le 2026-08-22 avant cela, alors que `git log` montre que plusieurs modules ont été construits entre-temps sans mise à jour correspondante de ce fichier : RMN du proton, Spectroscopie infrarouge, 60 exercices de nomenclature, identification par prénom. **Se fier à `git log --oneline` et à `assets/js/modules-registry.js` pour l'état réel du dépôt, pas uniquement à ce fichier**, tant que ces modules n'auront pas été documentés ici rétroactivement.).
+Dernière mise à jour : **2026-11-29** (loi de Dalton : mesure « après » figée au lieu de continue, cf. §14 ci-dessous ; fusion de l'ancien atelier « Gaz microscopique » dans l'atelier 0, cf. §13 ; loi de Dalton ajoutée à l'atelier 0, cf. §12 ; réordonnancement des ateliers, cf. §11 ; ajout de l'atelier 5 le 2026-11-26, cf. §10 ; atelier 0 ajouté le même jour, cf. §9 ; le module lui-même a été ajouté le 2026-11-24, cf. §8 — ce fichier n'avait pas été mis à jour depuis la fin de la Phase 2 PC le 2026-08-22 avant cela, alors que `git log` montre que plusieurs modules ont été construits entre-temps sans mise à jour correspondante de ce fichier : RMN du proton, Spectroscopie infrarouge, 60 exercices de nomenclature, identification par prénom. **Se fier à `git log --oneline` et à `assets/js/modules-registry.js` pour l'état réel du dépôt, pas uniquement à ce fichier**, tant que ces modules n'auront pas été documentés ici rétroactivement.).
 
 ---
 
@@ -567,3 +567,34 @@ bien ses trois simulations à la suite (gaz parfait, Dalton, gaz
 microscopique), le bouton Lennard-Jones active/désactive sans erreur
 console, l'affichage mobile (375 px) reste correct, 149/149 tests toujours
 au vert.
+
+## 14. Loi de Dalton : mesure « après » figée au lieu de continue — 2026-11-29
+
+Retour utilisateur : « appuyer sur le bouton Retirer la cloison ne fait
+rien », et demande d'afficher la pression partielle avant puis après comme
+deux moyennes figées, pas une valeur qui fluctue. Le bouton fonctionnait
+réellement (vérifié : la cloison disparaît, les particules se mélangent,
+le texte du bouton passe à « Recommencer ») — mais rien ne le signalait
+clairement : la case « maintenant » affichait déjà, avant même le clic, un
+nombre qui changeait sans cesse (bruit de mesure), donc le clic ne produisait
+aucun signal clairement distinct de ce bruit déjà présent.
+
+**Corrigé** : la case « après » (renommée depuis « maintenant ») n'affiche
+plus de valeur en direct. Au clic sur « Retirer la cloison », elle affiche
+« … » accompagné d'un compte à rebours textuel (« Mélange en cours : mesure
+dans X s ») pendant `DALTON_SETTLE_FRAMES` = 900 images (15 s à 60 fps) —
+délai choisi empiriquement en session (les valeurs mettaient 15-20 s à
+converger visiblement vers l'attendu lors des tests précédents, pour des
+raisons de diffusion réelle, pas seulement de fenêtre de moyenne). Passé ce
+délai, une seule moyenne est calculée et figée (`afterDalton`), affichée
+sans plus jamais se remettre à jour tant qu'on ne clique pas sur
+« Recommencer ». Bogue annexe trouvé et corrigé en testant : les champs
+« avant » ne revenaient pas à « — » après un clic sur « Recommencer »
+(l'ancien code ne les effaçait que dans la branche `if (frozenDalton)`,
+jamais dans le cas contraire).
+
+Vérifié en session : clic → compte à rebours visible → valeurs figées après
+15 s (P(ocre) après = 0,12, P(bleu) après = 0,09, P totale avant = 0,25,
+après = 0,21, stables à la décimale près sur un second contrôle 5 s plus
+tard) ; clic sur Recommencer → tous les champs reviennent à « — » et la
+cloison réapparaît ; 149/149 tests toujours au vert.

@@ -59,6 +59,7 @@
   const DALTON_H = 300;
   const DALTON_T = 1.5; // température fixe (pas de curseur dans cette simulation)
   const DALTON_WINDOW = 150; // fenêtre glissante plus longue que WINDOW_FRAMES : moins de particules par gaz, donc plus de bruit à lisser
+  const DALTON_SETTLE_FRAMES = 900; // 15 s à 60 fps : délai laissé à la diffusion avant de figer la pression « après »
 
   const MIC_WINDOW_FRAMES = 40; // fenêtre glissante pour la pression qualitative (~0,66 s à 60 fps)
   const MIC_HIST_VMAX = 9; // échelle fixe de l'histogramme qualitatif (curseur agitation : 0,3 à 3,0)
@@ -98,6 +99,8 @@
     let particlesDalton = [];
     let dividerDaltonActive = true;
     let frozenDalton = null; // { PA, PB } mesurées juste avant le retrait
+    let afterDalton = null; // { PA, PB } figées une fois le mélange équilibré (pas de valeur qui fluctue)
+    let framesSinceOpen = 0;
     let impulseA = [], impulseB = [];
     let daltonCanvas, daltonCtx;
 
@@ -123,6 +126,8 @@
       });
       dividerDaltonActive = true;
       frozenDalton = null;
+      afterDalton = null;
+      framesSinceOpen = 0;
       impulseA = []; impulseB = [];
     }
 
@@ -175,6 +180,18 @@
 
       impulseA.push(implA); if (impulseA.length > DALTON_WINDOW) impulseA.shift();
       impulseB.push(implB); if (impulseB.length > DALTON_WINDOW) impulseB.shift();
+
+      // Après le retrait, on laisse le temps à la diffusion de s'établir
+      // avant de figer une mesure « après » stable (pas de valeur qui
+      // fluctue en continu, comme demandé) — un nombre affiché trop tôt
+      // sous-estimerait la pression réelle (le mélange n'est pas encore
+      // homogène près des parois mesurées).
+      if (!dividerDaltonActive && !afterDalton) {
+        framesSinceOpen++;
+        if (framesSinceOpen >= DALTON_SETTLE_FRAMES) {
+          afterDalton = { PA: pDaltonMeasured(impulseA), PB: pDaltonMeasured(impulseB) };
+        }
+      }
     }
 
     function pDaltonMeasured(arr) {
@@ -206,10 +223,27 @@
 
     function updateDaltonReadouts() {
       const el = (id) => mount.querySelector(id);
-      const pAnow = pDaltonMeasured(impulseA), pBnow = pDaltonMeasured(impulseB);
-      if (el('#dalton-pa-maintenant')) el('#dalton-pa-maintenant').textContent = pAnow.toFixed(2);
-      if (el('#dalton-pb-maintenant')) el('#dalton-pb-maintenant').textContent = pBnow.toFixed(2);
-      if (el('#dalton-ptot-maintenant')) el('#dalton-ptot-maintenant').textContent = (pAnow + pBnow).toFixed(2);
+      const noteEl = el('#dalton-wait-note');
+      if (afterDalton) {
+        if (el('#dalton-pa-maintenant')) el('#dalton-pa-maintenant').textContent = afterDalton.PA.toFixed(2);
+        if (el('#dalton-pb-maintenant')) el('#dalton-pb-maintenant').textContent = afterDalton.PB.toFixed(2);
+        if (el('#dalton-ptot-maintenant')) el('#dalton-ptot-maintenant').textContent = (afterDalton.PA + afterDalton.PB).toFixed(2);
+        if (noteEl) noteEl.textContent = '';
+      } else if (!dividerDaltonActive) {
+        // Le mélange est en cours : on n'affiche pas de nombre qui
+        // fluctuerait en continu, seulement un compte à rebours, le temps
+        // que la diffusion homogénéise le mélange.
+        const remaining = Math.max(0, Math.ceil((DALTON_SETTLE_FRAMES - framesSinceOpen) / 60));
+        if (el('#dalton-pa-maintenant')) el('#dalton-pa-maintenant').textContent = '…';
+        if (el('#dalton-pb-maintenant')) el('#dalton-pb-maintenant').textContent = '…';
+        if (el('#dalton-ptot-maintenant')) el('#dalton-ptot-maintenant').textContent = '…';
+        if (noteEl) noteEl.textContent = `Mélange en cours : mesure dans ${remaining} s (le temps que la diffusion homogénéise les deux gaz).`;
+      } else {
+        if (el('#dalton-pa-maintenant')) el('#dalton-pa-maintenant').textContent = '—';
+        if (el('#dalton-pb-maintenant')) el('#dalton-pb-maintenant').textContent = '—';
+        if (el('#dalton-ptot-maintenant')) el('#dalton-ptot-maintenant').textContent = '—';
+        if (noteEl) noteEl.textContent = '';
+      }
       if (frozenDalton) {
         if (el('#dalton-pa-avant')) el('#dalton-pa-avant').textContent = frozenDalton.PA.toFixed(2);
         if (el('#dalton-pb-avant')) el('#dalton-pb-avant').textContent = frozenDalton.PB.toFixed(2);
@@ -217,6 +251,10 @@
         // volume à la même pression : c'est CETTE valeur commune (pas leur
         // somme) qui se compare à la pression totale après mélange.
         if (el('#dalton-ptot-avant')) el('#dalton-ptot-avant').textContent = ((frozenDalton.PA + frozenDalton.PB) / 2).toFixed(2);
+      } else {
+        if (el('#dalton-pa-avant')) el('#dalton-pa-avant').textContent = '—';
+        if (el('#dalton-pb-avant')) el('#dalton-pb-avant').textContent = '—';
+        if (el('#dalton-ptot-avant')) el('#dalton-ptot-avant').textContent = '—';
       }
       const btn = el('#dalton-ouvrir');
       if (btn) btn.textContent = dividerDaltonActive ? 'Retirer la cloison' : 'Recommencer';
@@ -680,14 +718,15 @@
             <div class="gaz-canvas-wrap"><canvas id="dalton-canvas" width="${CANVAS_W}" height="${DALTON_H}"></canvas></div>
           </div>
           <button type="button" class="btn ghost" id="dalton-ouvrir">Retirer la cloison</button>
+          <p class="m-meta" id="dalton-wait-note"></p>
           <div class="etat-grid" style="margin-top:10px;">
             <div class="etat-card"><div class="e-label">P (ocre) avant</div><div class="e-value" id="dalton-pa-avant">—</div></div>
-            <div class="etat-card"><div class="e-label">P (ocre) maintenant</div><div class="e-value" id="dalton-pa-maintenant">—</div></div>
+            <div class="etat-card"><div class="e-label">P (ocre) après</div><div class="e-value" id="dalton-pa-maintenant">—</div></div>
             <div class="etat-card"><div class="e-label">P (bleu) avant</div><div class="e-value" id="dalton-pb-avant">—</div></div>
-            <div class="etat-card"><div class="e-label">P (bleu) maintenant</div><div class="e-value" id="dalton-pb-maintenant">—</div></div>
+            <div class="etat-card"><div class="e-label">P (bleu) après</div><div class="e-value" id="dalton-pb-maintenant">—</div></div>
           </div>
-          <div class="gp-combined">P totale : avant (= pression commune de chaque compartiment isolé) = <span id="dalton-ptot-avant">—</span> · maintenant (= P(ocre) + P(bleu) mélangées) = <span id="dalton-ptot-maintenant">—</span></div>
-          <p class="m-meta">Chaque pression partielle est divisée par deux (le volume accessible à chaque gaz double), mais leur somme — la pression totale — ne change pas : c'est la loi de Dalton, $P_{totale} = P_{ocre} + P_{bleu}$.</p>
+          <div class="gp-combined">P totale : avant (= pression commune de chaque compartiment isolé) = <span id="dalton-ptot-avant">—</span> · après mélange (= P(ocre) + P(bleu)) = <span id="dalton-ptot-maintenant">—</span></div>
+          <p class="m-meta">Chaque pression partielle est divisée par deux (le volume accessible à chaque gaz double), mais leur somme — la pression totale — ne change pas : c'est la loi de Dalton, $P_{totale} = P_{ocre} + P_{bleu}$. Les valeurs « avant » et « après » sont des moyennes figées, pas des mesures qui fluctuent en continu.</p>
         </div>
 
         <div class="card">
@@ -811,6 +850,8 @@
         if (dividerDaltonActive) {
           frozenDalton = { PA: pDaltonMeasured(impulseA), PB: pDaltonMeasured(impulseB) };
           dividerDaltonActive = false;
+          afterDalton = null;
+          framesSinceOpen = 0;
         } else {
           initDalton();
         }
