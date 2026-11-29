@@ -214,7 +214,7 @@
       assert('Vidéo ' + v.id + ' : titre non vide', !!v.titre && v.titre.length > 0);
       assert('Vidéo ' + v.id + ' : url nulle ou YouTube', v.url === null || v.url.indexOf('https://www.youtube.com/') === 0 || v.url.indexOf('https://youtu.be/') === 0, String(v.url));
     });
-    const ateliersValides = ['atelier-0', 'atelier-1', 'atelier-2', 'atelier-3', 'atelier-4', 'atelier-5'];
+    const ateliersValides = ['atelier-0', 'atelier-1', 'atelier-2', 'atelier-3', 'atelier-5'];
     V.videos.forEach(v => {
       (v.ateliers || []).forEach(a => {
         assert('Vidéo ' + v.id + ' : atelier "' + a + '" existe', ateliersValides.includes(a));

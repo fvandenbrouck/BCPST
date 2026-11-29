@@ -55,7 +55,8 @@ physique-chimie/thermo/
     grading-engine.js               Moteur de correction QCM/numérique (copié depuis ir/, cf. atelier 0)
     ui-components.js                 Composants de question/exercice d'entraînement (copié depuis ir/)
     app.js                             Routeur (hash) et orchestration
-    atelier-0.js, …, atelier-5.js        Un fichier par atelier, enregistré dans window.ThermoAteliers
+    atelier-0.js, atelier-1.js, …         Un fichier par atelier, enregistré dans window.ThermoAteliers
+                                            (pas de atelier-4.js : fusionné dans atelier-0.js, cf. plus bas)
   data/videos.js           Catalogue des vidéos pédagogiques (seul fichier à modifier pour un lien)
   data/quiz-gaz-parfait.js Questions du quizz de l'atelier 0
   data/quiz-energie-interne.js Questions du quizz de l'atelier 5
@@ -133,6 +134,16 @@ de l'atelier) : avec seulement 80 particules par gaz, se limiter à une
 paroi rendait la mesure bien trop bruitée pour que la division par deux
 soit lisible.
 
+**Troisième simulation : gaz microscopique, fusionnée depuis l'ancien
+atelier « Gaz microscopique » (fichier `js/atelier-4.js`, supprimé).**
+Explicitement qualitative (curseurs agitation/volume plutôt que T et
+Volume/N, ~150 disques durs) : option d'interaction attractive simplifiée
+(Lennard-Jones), pression mesurée par les chocs comparée à la seule
+**tendance** P ∝ T/V (pas à l'égalité exacte, déjà vérifiée par la première
+simulation de cet atelier), histogramme des vitesses à échelle fixe. Un
+atelier séparé n'avait plus de justification pédagogique propre une fois
+l'atelier 0 doté de sa propre mesure quantitative de pression.
+
 ### Atelier 1 — D'où vient l'énergie interne ?
 
 (Fichier `js/atelier-5.js`, enregistré sous l'id interne `atelier-5` — seul
@@ -181,7 +192,7 @@ boucle `requestAnimationFrame` : leur `render()` retourne une fonction
 `destroy()` que `js/app.js` appelle avant de changer de page, pour éviter
 toute double boucle.
 
-### Les ateliers 2 à 5
+### Les ateliers 2 à 4
 
 2. **Piston, gaz et chemins** (fichier `js/atelier-1.js`) — état initial
    réglable, choix du gaz, évolution brutale (Q imposé ou thermostat) ou
@@ -196,18 +207,16 @@ toute double boucle.
    système/frontières (mobile ? diatherme ? perméable à la matière ?
    conducteur électrique pour un fil), classification isolé/fermé/ouvert,
    forme dynamique du premier principe, puis 3 exercices guidés corrigés.
-5. **Gaz microscopique** (fichier `js/atelier-4.js`) — simulation 2D
-   qualitative (canvas, ~150 disques durs, collisions élastiques), curseurs
-   agitation/volume, pression mesurée par les chocs comparée à la tendance
-   P ∝ T/V, option d'interaction attractive simplifiée (Lennard-Jones). À
-   côté de l'animation, un histogramme des vitesses individuelles (canvas)
-   se met à jour en temps réel, avec la moyenne ⟨v⟩ (ligne) et une bande
-   ⟨v⟩ ± σ (écart-type) pour visualiser la dispersion des vitesses. Son axe
-   des vitesses est fixe (0 à 9, cohérent avec la plage du curseur
-   agitation) plutôt que recalculé à chaque image, pour que la moyenne et
-   l'écart-type se déplacent visiblement quand on manipule le curseur.
 
-Les noms de fichiers (`atelier-0.js` à `atelier-5.js`), les clés internes
+L'ancien atelier « Gaz microscopique » (fichier `js/atelier-4.js`) a été
+**fusionné dans l'atelier 0** (troisième simulation, voir plus haut) et le
+fichier supprimé : son contenu qualitatif (curseurs agitation/volume,
+interaction attractive Lennard-Jones, comparaison à la tendance P ∝ T/V)
+complète naturellement la vérification exacte de PV = nRT faite par la
+première simulation de cet atelier, sans justifier une page à part.
+
+Les noms de fichiers restants (`atelier-0.js`, `atelier-1.js`, `atelier-2.js`,
+`atelier-3.js`, `atelier-5.js` — plus de `atelier-4.js`), les clés internes
 (`id: 'atelier-N'`) et les clés de persistance (`STATE.atelierN`) **ne
 correspondent plus au numéro affiché** depuis que l'atelier énergie interne
 (fichier `atelier-5.js`) a été déplacé en position 1 : seul le tableau

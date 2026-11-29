@@ -3,7 +3,7 @@
 > **À lire en premier dans tout nouveau fil de discussion sur ce projet.**
 > Ce fichier documente l'état réel du projet, les arbitrages pris en cours de route (au-delà du cahier des charges initial) et les consignes à respecter pour continuer sans rupture. Le cahier des charges complet et stable est dans [`CAHIER_DES_CHARGES.md`](CAHIER_DES_CHARGES.md) (copie verbatim du brief initial, ne pas le modifier). **Ce fichier-ci doit être mis à jour à la fin de chaque session de travail** (nouveaux modules construits, nouvelles décisions, nouveaux points en attente).
 
-Dernière mise à jour : **2026-11-29** (réordonnancement des ateliers du module Thermodynamique, cf. §11 ci-dessous ; ajout de l'atelier 5 le 2026-11-26, cf. §10 ; atelier 0 ajouté le même jour, cf. §9 ; le module lui-même a été ajouté le 2026-11-24, cf. §8 — ce fichier n'avait pas été mis à jour depuis la fin de la Phase 2 PC le 2026-08-22 avant cela, alors que `git log` montre que plusieurs modules ont été construits entre-temps sans mise à jour correspondante de ce fichier : RMN du proton, Spectroscopie infrarouge, 60 exercices de nomenclature, identification par prénom. **Se fier à `git log --oneline` et à `assets/js/modules-registry.js` pour l'état réel du dépôt, pas uniquement à ce fichier**, tant que ces modules n'auront pas été documentés ici rétroactivement.).
+Dernière mise à jour : **2026-11-29** (fusion de l'ancien atelier « Gaz microscopique » dans l'atelier 0, cf. §13 ci-dessous ; loi de Dalton ajoutée à l'atelier 0, cf. §12 ; réordonnancement des ateliers, cf. §11 ; ajout de l'atelier 5 le 2026-11-26, cf. §10 ; atelier 0 ajouté le même jour, cf. §9 ; le module lui-même a été ajouté le 2026-11-24, cf. §8 — ce fichier n'avait pas été mis à jour depuis la fin de la Phase 2 PC le 2026-08-22 avant cela, alors que `git log` montre que plusieurs modules ont été construits entre-temps sans mise à jour correspondante de ce fichier : RMN du proton, Spectroscopie infrarouge, 60 exercices de nomenclature, identification par prénom. **Se fier à `git log --oneline` et à `assets/js/modules-registry.js` pour l'état réel du dépôt, pas uniquement à ce fichier**, tant que ces modules n'auront pas été documentés ici rétroactivement.).
 
 ---
 
@@ -531,3 +531,39 @@ que les deux valent alors bien le même nombre (0,23 et 0,23 lors du dernier
 test). 149/149 tests toujours au vert (aucun test automatisé n'a encore été
 écrit spécifiquement pour cette simulation, contrairement aux quizz des
 autres ateliers).
+
+## 13. Fusion de l'ancien atelier « Gaz microscopique » dans l'atelier 0 — 2026-11-29
+
+Sur demande de l'utilisateur (« l'atelier 5 doit être fusionné avec
+l'atelier 0 » — l'atelier 5, à ce moment-là, était « Gaz microscopique »,
+fichier `js/atelier-4.js`, pas l'atelier énergie interne malgré le même
+numéro affiché), l'atelier « Gaz microscopique » cesse d'exister comme page
+séparée : son contenu (curseurs agitation/volume, interaction attractive
+Lennard-Jones, comparaison qualitative à la tendance P ∝ T/V, histogramme
+des vitesses) devient la **troisième simulation** de `js/atelier-0.js`
+(après la loi des gaz parfaits et la loi de Dalton), avec ses propres
+identifiants (`mic-*`) et son propre état persisté
+(`STATE.atelier0.micro`), sans toucher à la première simulation ni à la
+seconde (Dalton). Le fichier `js/atelier-4.js` est supprimé ; le module
+passe de six à **cinq ateliers** (numéros affichés 0 à 4).
+
+**Implémentation** : code quasi identique à l'ancien `atelier-4.js` (collisions
+élastiques, interaction Lennard-Jones simplifiée, mesure de pression par les
+chocs), simplement intégré dans la boucle `requestAnimationFrame` partagée
+de l'atelier 0 (qui gère déjà deux autres simulations) plutôt que dans sa
+propre boucle. Plusieurs constantes identiques (N, R, CANVAS_W, CANVAS_H,
+HIST_W, HIST_H, HIST_BINS) sont réutilisées telles quelles depuis la
+simulation principale de l'atelier 0 ; seules `MIC_WINDOW_FRAMES` et
+`MIC_HIST_VMAX` diffèrent et sont redéfinies. `ATELIERS` dans `js/app.js`
+perd son entrée `atelier-4` ; `storage.js` perd la clé `atelier4` du state
+par défaut (plus aucun fichier ne la lit). Toutes les références textuelles
+à « atelier-4.js », au nombre d'ateliers (« six » → « cinq ») et à la liste
+« Les ateliers 2 à 5 » → « 2 à 4 » ont été auditées et corrigées
+(`README.md`, `premier-principe.html`, `js/app.js`, `js/speed-histogram.js`,
+`tests/index.html`).
+
+Vérifié en session : accueil affiche 5 cartes (0 à 4), l'atelier 0 affiche
+bien ses trois simulations à la suite (gaz parfait, Dalton, gaz
+microscopique), le bouton Lennard-Jones active/désactive sans erreur
+console, l'affichage mobile (375 px) reste correct, 149/149 tests toujours
+au vert.

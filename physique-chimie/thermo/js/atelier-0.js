@@ -36,6 +36,13 @@
  * thermique, ΔU = 0), le volume accessible à chaque gaz double : sa
  * pression partielle est divisée par deux, mais la somme des deux
  * (pression totale) ne change pas — c'est la loi de Dalton.
+ *
+ * Troisième simulation (« Gaz microscopique ») : fusionnée depuis l'ancien
+ * atelier 5 (fichier `atelier-4.js`, supprimé), explicitement qualitative —
+ * curseurs agitation/volume (pas T/Volume-N), option d'interaction
+ * attractive simplifiée (Lennard-Jones), comparaison à la tendance
+ * P ∝ T/V plutôt qu'à la loi exacte (déjà vérifiée par la première
+ * simulation de cet atelier).
  */
 (function () {
   const N = 150;
@@ -52,6 +59,9 @@
   const DALTON_H = 300;
   const DALTON_T = 1.5; // température fixe (pas de curseur dans cette simulation)
   const DALTON_WINDOW = 150; // fenêtre glissante plus longue que WINDOW_FRAMES : moins de particules par gaz, donc plus de bruit à lisser
+
+  const MIC_WINDOW_FRAMES = 40; // fenêtre glissante pour la pression qualitative (~0,66 s à 60 fps)
+  const MIC_HIST_VMAX = 9; // échelle fixe de l'histogramme qualitatif (curseur agitation : 0,3 à 3,0)
 
   function fractionToPistonX(f) { return CANVAS_W * f; }
 
@@ -72,6 +82,7 @@
     const { persist, STATE, Physics, Clapeyron } = ctx;
     if (!STATE.atelier0.input) STATE.atelier0.input = defaultInput();
     if (!STATE.atelier0.quiz) STATE.atelier0.quiz = { index: 0, results: [] };
+    if (!STATE.atelier0.micro) STATE.atelier0.micro = defaultMicInput();
     const input = STATE.atelier0.input;
 
     let particles = [];
@@ -209,6 +220,151 @@
       }
       const btn = el('#dalton-ouvrir');
       if (btn) btn.textContent = dividerDaltonActive ? 'Retirer la cloison' : 'Recommencer';
+    }
+
+    // ---- Gaz microscopique (qualitatif, fusionné depuis l'ancien atelier 5) ----
+    function defaultMicInput() {
+      return { agitation: 1.5, volume: 1.0, lj: false, predictions: { agitation: null, volume: null } };
+    }
+    let particlesMic = [];
+    let impulseBufferMic = [];
+    let micCanvas, micCanvasCtx, micHistCanvas, micHistCanvasCtx;
+
+    function boxWidthMic() { return CANVAS_W * (0.35 + 0.65 * STATE.atelier0.micro.volume); }
+
+    function initParticlesMic() {
+      const micInput = STATE.atelier0.micro;
+      particlesMic = [];
+      const w = boxWidthMic();
+      for (let i = 0; i < N; i++) {
+        const speed = micInput.agitation * (0.5 + Math.random());
+        const angle = Math.random() * Math.PI * 2;
+        particlesMic.push({
+          x: R + Math.random() * (w - 2 * R),
+          y: R + Math.random() * (CANVAS_H - 2 * R),
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed
+        });
+      }
+    }
+
+    function rescaleSpeedsMic(factor) {
+      particlesMic.forEach(p => { p.vx *= factor; p.vy *= factor; });
+    }
+
+    function stepMic() {
+      const micInput = STATE.atelier0.micro;
+      const w = boxWidthMic();
+      let frameImpulse = 0;
+      let potentielPaires = 0;
+
+      // Interaction attractive simplifiée (Lennard-Jones, partie attractive
+      // seulement — la répulsion à courte distance est assurée par la
+      // collision élastique dure).
+      if (micInput.lj) {
+        const cutoff = 26;
+        for (let i = 0; i < particlesMic.length; i++) {
+          for (let j = i + 1; j < particlesMic.length; j++) {
+            const a = particlesMic[i], b = particlesMic[j];
+            const dx = b.x - a.x, dy = b.y - a.y;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < cutoff * cutoff && d2 > (2 * R) * (2 * R)) {
+              const d = Math.sqrt(d2);
+              const force = 0.0025; // intensité arbitraire, qualitative
+              const ax = (dx / d) * force, ay = (dy / d) * force;
+              a.vx += ax; a.vy += ay; b.vx -= ax; b.vy -= ay;
+              potentielPaires++;
+            }
+          }
+        }
+      }
+
+      particlesMic.forEach(p => {
+        p.x += p.vx; p.y += p.vy;
+        if (p.x < R) { p.x = R; p.vx = -p.vx; frameImpulse += Math.abs(p.vx); }
+        else if (p.x > w - R) { p.x = w - R; p.vx = -p.vx; frameImpulse += Math.abs(p.vx); }
+        if (p.y < R) { p.y = R; p.vy = -p.vy; frameImpulse += Math.abs(p.vy); }
+        else if (p.y > CANVAS_H - R) { p.y = CANVAS_H - R; p.vy = -p.vy; frameImpulse += Math.abs(p.vy); }
+      });
+
+      for (let i = 0; i < particlesMic.length; i++) {
+        for (let j = i + 1; j < particlesMic.length; j++) {
+          const a = particlesMic[i], b = particlesMic[j];
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const d2 = dx * dx + dy * dy;
+          const minD = 2 * R;
+          if (d2 < minD * minD && d2 > 1e-6) {
+            const d = Math.sqrt(d2);
+            const nx = dx / d, ny = dy / d;
+            const overlap = minD - d;
+            a.x -= nx * overlap / 2; a.y -= ny * overlap / 2;
+            b.x += nx * overlap / 2; b.y += ny * overlap / 2;
+            const relVx = b.vx - a.vx, relVy = b.vy - a.vy;
+            const relN = relVx * nx + relVy * ny;
+            if (relN < 0) {
+              a.vx += relN * nx; a.vy += relN * ny;
+              b.vx -= relN * nx; b.vy -= relN * ny;
+            }
+          }
+        }
+      }
+
+      impulseBufferMic.push(frameImpulse);
+      if (impulseBufferMic.length > MIC_WINDOW_FRAMES) impulseBufferMic.shift();
+
+      return { potentielPaires };
+    }
+
+    function perimeterMic() { return 2 * (boxWidthMic() + CANVAS_H); }
+
+    function pressionMesureeMic() {
+      const sum = impulseBufferMic.reduce((a, b) => a + b, 0);
+      return sum / (impulseBufferMic.length * perimeterMic() / 1000 || 1);
+    }
+
+    function pressionAttendueRelativeMic() {
+      // P ∝ T/V : agitation sert de proxy à T, boxWidthMic (à hauteur fixe) sert de proxy à V
+      return STATE.atelier0.micro.agitation / (boxWidthMic() / CANVAS_W);
+    }
+
+    function drawFrameMic() {
+      if (!micCanvasCtx) return;
+      micCanvasCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+      micCanvasCtx.fillStyle = '#1d1a14';
+      micCanvasCtx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+      const w = boxWidthMic();
+      micCanvasCtx.strokeStyle = '#C89B3C';
+      micCanvasCtx.lineWidth = 2;
+      micCanvasCtx.strokeRect(1, 1, w - 2, CANVAS_H - 2);
+      micCanvasCtx.fillStyle = '#E8DCC0';
+      particlesMic.forEach(p => {
+        micCanvasCtx.beginPath();
+        micCanvasCtx.arc(p.x, p.y, R, 0, Math.PI * 2);
+        micCanvasCtx.fill();
+      });
+    }
+
+    function drawHistogramMic() {
+      if (!micHistCanvasCtx) return;
+      const speeds = window.SpeedHistogram.speedsOf(particlesMic);
+      const { mean, std } = window.SpeedHistogram.draw(micHistCanvasCtx, speeds, { w: HIST_W, h: HIST_H, bins: HIST_BINS, vMax: MIC_HIST_VMAX });
+      const txt = mount.querySelector('#mic-hist-stats');
+      if (txt) txt.innerHTML = `<span style="color:#A6512B;font-weight:600;">⟨v⟩ = ${mean.toFixed(2)}</span> · écart-type σ = ${std.toFixed(2)} (unités arbitraires ; bande claire = [⟨v⟩−σ, ⟨v⟩+σ])`;
+    }
+
+    function updateJaugesMic(diag) {
+      const micInput = STATE.atelier0.micro;
+      const pm = pressionMesureeMic();
+      const pa = pressionAttendueRelativeMic();
+      const maxJauge = Math.max(pm, pa, 1) * 1.15;
+      const elPm = mount.querySelector('#mic-jauge-pm');
+      const elPa = mount.querySelector('#mic-jauge-pa');
+      if (elPm) elPm.style.width = Math.min(100, pm / maxJauge * 100) + '%';
+      if (elPa) elPa.style.width = Math.min(100, pa / maxJauge * 100) + '%';
+      const txtPm = mount.querySelector('#mic-txt-pm');
+      if (txtPm) txtPm.textContent = pm.toFixed(2);
+      const elEp = mount.querySelector('#mic-jauge-ep');
+      if (elEp && micInput.lj) elEp.style.width = Math.min(100, diag.potentielPaires / 3) + '%';
     }
 
     function initParticles() {
@@ -375,6 +531,10 @@
       stepDalton();
       drawDalton();
       updateDaltonReadouts();
+      const micDiag = stepMic();
+      drawFrameMic();
+      drawHistogramMic();
+      updateJaugesMic(micDiag);
       rafId = requestAnimationFrame(loop);
     }
 
@@ -531,6 +691,75 @@
         </div>
 
         <div class="card">
+          <h3>Gaz microscopique : une tendance qualitative</h3>
+          <p>Cette troisième simulation complète les deux précédentes avec une interaction optionnelle entre particules (attraction de type Lennard-Jones), au prix d'une comparaison seulement qualitative à la loi des gaz parfaits (une tendance, pas une égalité exacte).</p>
+        </div>
+
+        <div class="pont">
+          <span class="pont-tag">Déjà vu au lycée</span>
+          <span class="pont-lycee">La pression d'un gaz a été présentée comme une grandeur macroscopique, sans lien explicite avec le mouvement des entités microscopiques.</span>
+          <b>Ici</b>, la pression apparaît comme la conséquence directe des chocs répétés des particules sur les parois : plus elles vont vite ou plus elles sont confinées, plus les chocs sont fréquents et violents.
+        </div>
+
+        <div class="reco"><b>Simulation qualitative</b><br>Ce modèle 2D à ~150 disques ne donne pas une vraie pression en pascals : seule la <b>tendance</b> (la direction dans laquelle la pression varie) est comparable à la relation $P \\propto T/V$ d'un gaz parfait — déjà vérifiée exactement par la première simulation de cet atelier.</div>
+
+        <div class="predict-box">
+          <h4>Avant de manipuler — prédis</h4>
+          <p style="font-size:13.5px;margin:0 0 4px;"><b>Si on augmente l'agitation (la température) à volume constant, la pression mesurée va…</b></p>
+          <div class="predict-row" data-key="mic-agitation">
+            <button data-val="augmenter">Augmenter</button>
+            <button data-val="diminuer">Diminuer</button>
+            <button data-val="stable">Rester stable</button>
+          </div>
+          <p style="font-size:13.5px;margin:8px 0 4px;"><b>Si on diminue le volume à agitation constante, la pression mesurée va…</b></p>
+          <div class="predict-row" data-key="mic-volume">
+            <button data-val="augmenter">Augmenter</button>
+            <button data-val="diminuer">Diminuer</button>
+            <button data-val="stable">Rester stable</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Gaz microscopique : commandes</h3>
+          <div class="ctrl-row">
+            <label>Agitation (∝ température) : <span class="ctrl-value" id="mic-val-agitation">${STATE.atelier0.micro.agitation.toFixed(1)}</span></label>
+            <input type="range" id="mic-agitation" min="0.3" max="3.0" step="0.1" value="${STATE.atelier0.micro.agitation}">
+          </div>
+          <div class="ctrl-row">
+            <label>Volume (paroi mobile) : <span class="ctrl-value" id="mic-val-volume">${(STATE.atelier0.micro.volume * 100).toFixed(0)} %</span></label>
+            <input type="range" id="mic-volume" min="0.3" max="1.0" step="0.02" value="${STATE.atelier0.micro.volume}">
+          </div>
+          <div class="mode-toggle">
+            <button id="mic-toggle-lj" class="${STATE.atelier0.micro.lj ? 'active' : ''}">Interaction attractive (Lennard-Jones) : ${STATE.atelier0.micro.lj ? 'activée' : 'désactivée'}</button>
+          </div>
+        </div>
+
+        <div class="gaz-canvas-row">
+          <div class="gaz-canvas-wrap"><canvas id="mic-canvas" width="${CANVAS_W}" height="${CANVAS_H}"></canvas></div>
+          <div class="gaz-canvas-wrap gaz-hist-wrap"><canvas id="mic-hist-canvas" width="${HIST_W}" height="${HIST_H}"></canvas></div>
+        </div>
+        <p class="m-meta" id="mic-hist-stats" style="margin-top:-4px;">⟨v⟩ = — · écart-type σ = —</p>
+
+        <div class="card">
+          <h3>Pression mesurée par les chocs</h3>
+          <div class="gaz-mesure" style="flex-direction:column;">
+            <div style="width:100%;">
+              <p class="m-meta">Pression mesurée (unités arbitraires) : <span id="mic-txt-pm">—</span></p>
+              <div class="comp-bar-bg" style="height:14px;border-radius:7px;background:var(--parchment-deep);"><div id="mic-jauge-pm" style="height:100%;border-radius:7px;background:var(--rust);width:0%;"></div></div>
+            </div>
+            <div style="width:100%;margin-top:8px;">
+              <p class="m-meta">Tendance attendue, $P\\propto T/V$ (mêmes réglages)</p>
+              <div class="comp-bar-bg" style="height:14px;border-radius:7px;background:var(--parchment-deep);"><div id="mic-jauge-pa" style="height:100%;border-radius:7px;background:var(--moss);width:0%;"></div></div>
+            </div>
+            ${STATE.atelier0.micro.lj ? `<div style="width:100%;margin-top:8px;">
+              <p class="m-meta">Interaction attractive active : nombre de paires proches (indicateur qualitatif que l'énergie interne dépend aussi de V/N)</p>
+              <div class="comp-bar-bg" style="height:14px;border-radius:7px;background:var(--parchment-deep);"><div id="mic-jauge-ep" style="height:100%;border-radius:7px;background:var(--slate);width:0%;"></div></div>
+            </div>` : ''}
+          </div>
+          <p class="m-meta">Si les deux premières barres montent et descendent ensemble quand tu bouges les curseurs, c'est cohérent avec $P\\propto T/V$.</p>
+        </div>
+
+        <div class="card">
           <h3>Quizz</h3>
           <div id="gp-quiz-mount"></div>
         </div>
@@ -543,6 +772,10 @@
       clapMount = mount.querySelector('#gp-clapeyron');
       daltonCanvas = mount.querySelector('#dalton-canvas');
       daltonCtx = daltonCanvas.getContext('2d');
+      micCanvas = mount.querySelector('#mic-canvas');
+      micCanvasCtx = micCanvas.getContext('2d');
+      micHistCanvas = mount.querySelector('#mic-hist-canvas');
+      micHistCanvasCtx = micHistCanvas.getContext('2d');
       wire();
       renderClapeyron();
       renderQuiz();
@@ -582,6 +815,30 @@
           initDalton();
         }
       });
+
+      mount.querySelector('#mic-agitation').addEventListener('input', (ev) => {
+        const micInput = STATE.atelier0.micro;
+        const nv = parseFloat(ev.target.value);
+        const factor = nv / micInput.agitation;
+        micInput.agitation = nv;
+        mount.querySelector('#mic-val-agitation').textContent = nv.toFixed(1);
+        rescaleSpeedsMic(factor);
+        persist();
+      });
+      mount.querySelector('#mic-volume').addEventListener('input', (ev) => {
+        const micInput = STATE.atelier0.micro;
+        micInput.volume = parseFloat(ev.target.value);
+        mount.querySelector('#mic-val-volume').textContent = (micInput.volume * 100).toFixed(0) + ' %';
+        const w = boxWidthMic();
+        particlesMic.forEach(p => { if (p.x > w - R) p.x = w - R; });
+        persist();
+      });
+      mount.querySelector('#mic-toggle-lj').addEventListener('click', () => {
+        STATE.atelier0.micro.lj = !STATE.atelier0.micro.lj;
+        persist();
+        draw();
+        initParticlesMic();
+      });
     }
 
     function startLoopIfNeeded() {
@@ -591,6 +848,7 @@
     draw();
     initParticles();
     initDalton();
+    initParticlesMic();
     startLoopIfNeeded();
 
     return function destroy() {
