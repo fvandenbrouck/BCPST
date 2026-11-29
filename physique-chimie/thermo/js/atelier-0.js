@@ -26,6 +26,16 @@
  * Unités d'affichage : arbitraires (comme l'atelier 5), choisies pour que
  * V/N et P restent dans des plages lisibles. DISPLAY_K est un facteur
  * d'échelle d'affichage sans signification physique (voir son usage).
+ *
+ * Deuxième simulation (loi de Dalton, pressions partielles) : deux gaz
+ * différents (disques ocre et bleus, mêmes collisions élastiques, même
+ * température, même nombre de particules), d'abord séparés par une cloison
+ * fixe (pas un piston : chaque compartiment a le même volume et donc, à
+ * T égale, la même pression). En la retirant (modèle identique à la détente
+ * de Joule–Gay-Lussac de l'atelier 1 : aucun travail, aucun transfert
+ * thermique, ΔU = 0), le volume accessible à chaque gaz double : sa
+ * pression partielle est divisée par deux, mais la somme des deux
+ * (pression totale) ne change pas — c'est la loi de Dalton.
  */
 (function () {
   const N = 150;
@@ -37,6 +47,11 @@
 
   const HIST_W = 380, HIST_H = 270, HIST_BINS = 16, HIST_VMAX = 8;
   const FORCE_YMAX = 1.5; // échelle fixe de la jauge de force (u.a.) ; sature aux réglages extrêmes (T élevé, V/N faible)
+
+  const DALTON_N = 80; // nombre de particules PAR gaz (160 au total)
+  const DALTON_H = 300;
+  const DALTON_T = 1.5; // température fixe (pas de curseur dans cette simulation)
+  const DALTON_WINDOW = 150; // fenêtre glissante plus longue que WINDOW_FRAMES : moins de particules par gaz, donc plus de bruit à lisser
 
   function fractionToPistonX(f) { return CANVAS_W * f; }
 
@@ -67,6 +82,134 @@
     let destroyed = false;
     let canvas, canvasCtx, histCanvas, histCanvasCtx;
     let clapMount;
+
+    // ---- Loi de Dalton : deux gaz séparés par une cloison retirable ----
+    let particlesDalton = [];
+    let dividerDaltonActive = true;
+    let frozenDalton = null; // { PA, PB } mesurées juste avant le retrait
+    let impulseA = [], impulseB = [];
+    let daltonCanvas, daltonCtx;
+
+    function daltonDividerX() { return CANVAS_W / 2; }
+
+    function initDalton() {
+      particlesDalton = [];
+      const half = daltonDividerX();
+      ['A', 'B'].forEach(species => {
+        for (let i = 0; i < DALTON_N; i++) {
+          const speed = Math.sqrt(2 * DALTON_T) * (0.5 + Math.random());
+          const angle = Math.random() * Math.PI * 2;
+          const xMin = species === 'A' ? R : half + R;
+          const xMax = species === 'A' ? half - R : CANVAS_W - R;
+          particlesDalton.push({
+            x: xMin + Math.random() * (xMax - xMin),
+            y: R + Math.random() * (DALTON_H - 2 * R),
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            species
+          });
+        }
+      });
+      dividerDaltonActive = true;
+      frozenDalton = null;
+      impulseA = []; impulseB = [];
+    }
+
+    function daltonArea() { return (dividerDaltonActive ? daltonDividerX() : CANVAS_W) * DALTON_H; }
+
+    function stepDalton() {
+      const half = daltonDividerX();
+      let implA = 0, implB = 0;
+      particlesDalton.forEach(p => {
+        p.x += p.vx; p.y += p.vy;
+        if (p.y < R) { p.y = R; p.vy = -p.vy; }
+        else if (p.y > DALTON_H - R) { p.y = DALTON_H - R; p.vy = -p.vy; }
+
+        // Les deux parois qui confinent un gaz donné sont comptées (pas une
+        // seule) : avec seulement 60 particules par gaz, se limiter à une
+        // paroi rend la mesure bien trop bruitée, surtout après le mélange
+        // (densité deux fois plus faible près de chaque paroi).
+        if (p.species === 'A') {
+          if (p.x < R) { p.x = R; implA += 2 * Math.abs(p.vx); p.vx = -p.vx; }
+          const xMax = dividerDaltonActive ? half - R : CANVAS_W - R;
+          if (p.x > xMax) { p.x = xMax; implA += 2 * Math.abs(p.vx); p.vx = -p.vx; }
+        } else {
+          if (p.x > CANVAS_W - R) { p.x = CANVAS_W - R; implB += 2 * Math.abs(p.vx); p.vx = -p.vx; }
+          const xMin = dividerDaltonActive ? half + R : R;
+          if (p.x < xMin) { p.x = xMin; implB += 2 * Math.abs(p.vx); p.vx = -p.vx; }
+        }
+      });
+
+      for (let i = 0; i < particlesDalton.length; i++) {
+        for (let j = i + 1; j < particlesDalton.length; j++) {
+          const a = particlesDalton[i], b = particlesDalton[j];
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const d2 = dx * dx + dy * dy;
+          const minD = 2 * R;
+          if (d2 < minD * minD && d2 > 1e-6) {
+            const d = Math.sqrt(d2);
+            const nx = dx / d, ny = dy / d;
+            const overlap = minD - d;
+            a.x -= nx * overlap / 2; a.y -= ny * overlap / 2;
+            b.x += nx * overlap / 2; b.y += ny * overlap / 2;
+            const relVx = b.vx - a.vx, relVy = b.vy - a.vy;
+            const relN = relVx * nx + relVy * ny;
+            if (relN < 0) {
+              a.vx += relN * nx; a.vy += relN * ny;
+              b.vx -= relN * nx; b.vy -= relN * ny;
+            }
+          }
+        }
+      }
+
+      impulseA.push(implA); if (impulseA.length > DALTON_WINDOW) impulseA.shift();
+      impulseB.push(implB); if (impulseB.length > DALTON_WINDOW) impulseB.shift();
+    }
+
+    function pDaltonMeasured(arr) {
+      if (!arr.length) return 0;
+      const meanImpulse = arr.reduce((a, b) => a + b, 0) / arr.length;
+      return DISPLAY_K * meanImpulse / (2 * DALTON_H); // deux parois comptées, cf. stepDalton
+    }
+    function pDaltonAttendue(nParticules) { return DISPLAY_K * nParticules * DALTON_T / daltonArea(); }
+
+    function drawDalton() {
+      if (!daltonCtx) return;
+      daltonCtx.clearRect(0, 0, CANVAS_W, DALTON_H);
+      daltonCtx.fillStyle = '#1d1a14';
+      daltonCtx.fillRect(0, 0, CANVAS_W, DALTON_H);
+      daltonCtx.strokeStyle = '#6b6354';
+      daltonCtx.lineWidth = 2;
+      daltonCtx.strokeRect(1, 1, CANVAS_W - 2, DALTON_H - 2);
+      if (dividerDaltonActive) {
+        daltonCtx.fillStyle = '#A6512B';
+        daltonCtx.fillRect(daltonDividerX() - 2, 0, 4, DALTON_H);
+      }
+      particlesDalton.forEach(p => {
+        daltonCtx.fillStyle = p.species === 'A' ? '#E8DCC0' : '#7FB3D5';
+        daltonCtx.beginPath();
+        daltonCtx.arc(p.x, p.y, R, 0, Math.PI * 2);
+        daltonCtx.fill();
+      });
+    }
+
+    function updateDaltonReadouts() {
+      const el = (id) => mount.querySelector(id);
+      const pAnow = pDaltonMeasured(impulseA), pBnow = pDaltonMeasured(impulseB);
+      if (el('#dalton-pa-maintenant')) el('#dalton-pa-maintenant').textContent = pAnow.toFixed(2);
+      if (el('#dalton-pb-maintenant')) el('#dalton-pb-maintenant').textContent = pBnow.toFixed(2);
+      if (el('#dalton-ptot-maintenant')) el('#dalton-ptot-maintenant').textContent = (pAnow + pBnow).toFixed(2);
+      if (frozenDalton) {
+        if (el('#dalton-pa-avant')) el('#dalton-pa-avant').textContent = frozenDalton.PA.toFixed(2);
+        if (el('#dalton-pb-avant')) el('#dalton-pb-avant').textContent = frozenDalton.PB.toFixed(2);
+        // Avant le retrait, chaque compartiment occupait seul son propre
+        // volume à la même pression : c'est CETTE valeur commune (pas leur
+        // somme) qui se compare à la pression totale après mélange.
+        if (el('#dalton-ptot-avant')) el('#dalton-ptot-avant').textContent = ((frozenDalton.PA + frozenDalton.PB) / 2).toFixed(2);
+      }
+      const btn = el('#dalton-ouvrir');
+      if (btn) btn.textContent = dividerDaltonActive ? 'Retirer la cloison' : 'Recommencer';
+    }
 
     function initParticles() {
       particles = [];
@@ -229,6 +372,9 @@
       updateReadouts();
       frameCount++;
       if (frameCount % 6 === 0) renderClapeyron();
+      stepDalton();
+      drawDalton();
+      updateDaltonReadouts();
       rafId = requestAnimationFrame(loop);
     }
 
@@ -353,6 +499,38 @@
         </div>
 
         <div class="card">
+          <h3>Un mélange de gaz : la loi de Dalton</h3>
+          <p>Dans un mélange de plusieurs gaz parfaits qui n'interagissent pas chimiquement, chaque gaz se comporte comme s'il occupait seul tout le volume disponible, à la même température : sa <b>pression partielle</b> $P_i$ vaut $$P_i = \\dfrac{n_i R T}{V}$$ et la pression totale du mélange est leur somme : $$P_{totale} = \\sum_i P_i$$ — c'est la loi de Dalton.</p>
+        </div>
+
+        <div class="predict-box">
+          <h4>Avant de manipuler — prédis</h4>
+          <p style="font-size:13.5px;margin:0 0 4px;"><b>On retire la cloison qui sépare deux gaz différents (même température, même pression initiale de chaque côté). La pression de chacun des deux gaz, prise séparément, va…</b></p>
+          <div class="predict-row" data-key="dalton">
+            <button data-val="augmenter">Augmenter</button>
+            <button data-val="diminuer">Diminuer</button>
+            <button data-val="stable">Rester stable</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Mélanger deux gaz : le modèle de la cloison retirée</h3>
+          <p class="m-meta">Deux gaz différents (disques ocre et bleus), même température, même nombre de particules de chaque côté d'une cloison fixe — donc même pression initiale des deux côtés. En la retirant, les deux gaz se mélangent par diffusion (mêmes collisions élastiques qu'ailleurs dans ce module) : aucun travail n'est fourni (pas de piston) et l'enceinte reste isolée, donc ΔU = 0 — exactement le modèle de la détente de Joule–Gay-Lussac.</p>
+          <div class="gaz-canvas-row">
+            <div class="gaz-canvas-wrap"><canvas id="dalton-canvas" width="${CANVAS_W}" height="${DALTON_H}"></canvas></div>
+          </div>
+          <button type="button" class="btn ghost" id="dalton-ouvrir">Retirer la cloison</button>
+          <div class="etat-grid" style="margin-top:10px;">
+            <div class="etat-card"><div class="e-label">P (ocre) avant</div><div class="e-value" id="dalton-pa-avant">—</div></div>
+            <div class="etat-card"><div class="e-label">P (ocre) maintenant</div><div class="e-value" id="dalton-pa-maintenant">—</div></div>
+            <div class="etat-card"><div class="e-label">P (bleu) avant</div><div class="e-value" id="dalton-pb-avant">—</div></div>
+            <div class="etat-card"><div class="e-label">P (bleu) maintenant</div><div class="e-value" id="dalton-pb-maintenant">—</div></div>
+          </div>
+          <div class="gp-combined">P totale : avant (= pression commune de chaque compartiment isolé) = <span id="dalton-ptot-avant">—</span> · maintenant (= P(ocre) + P(bleu) mélangées) = <span id="dalton-ptot-maintenant">—</span></div>
+          <p class="m-meta">Chaque pression partielle est divisée par deux (le volume accessible à chaque gaz double), mais leur somme — la pression totale — ne change pas : c'est la loi de Dalton, $P_{totale} = P_{ocre} + P_{bleu}$.</p>
+        </div>
+
+        <div class="card">
           <h3>Quizz</h3>
           <div id="gp-quiz-mount"></div>
         </div>
@@ -363,6 +541,8 @@
       histCanvas = mount.querySelector('#gp-hist-canvas');
       histCanvasCtx = histCanvas.getContext('2d');
       clapMount = mount.querySelector('#gp-clapeyron');
+      daltonCanvas = mount.querySelector('#dalton-canvas');
+      daltonCtx = daltonCanvas.getContext('2d');
       wire();
       renderClapeyron();
       renderQuiz();
@@ -393,6 +573,15 @@
         mount.querySelector('#gp-val-fraction').textContent = vDisplay().toFixed(2);
         persist();
       });
+
+      mount.querySelector('#dalton-ouvrir').addEventListener('click', () => {
+        if (dividerDaltonActive) {
+          frozenDalton = { PA: pDaltonMeasured(impulseA), PB: pDaltonMeasured(impulseB) };
+          dividerDaltonActive = false;
+        } else {
+          initDalton();
+        }
+      });
     }
 
     function startLoopIfNeeded() {
@@ -401,6 +590,7 @@
 
     draw();
     initParticles();
+    initDalton();
     startLoopIfNeeded();
 
     return function destroy() {

@@ -497,3 +497,37 @@ interne (désormais atelier 1) en a aussi une.
 Vérifié en session : ordre de navigation et des cartes d'accueil corrects,
 contenu de l'atelier 1 = énergie interne, contenu de l'atelier 5 = gaz
 microscopique, aucune erreur console, 149/149 tests toujours au vert.
+
+## 12. Loi de Dalton (pressions partielles) ajoutée à l'atelier 0 — 2026-11-29
+
+Deuxième simulation ajoutée à `js/atelier-0.js` (sans toucher à la première) :
+deux gaz différents (disques ocre et bleus, 80 particules chacune, même
+modèle de collisions élastiques), séparés par une cloison fixe, que l'on
+peut retirer pour observer le mélange — modèle identique à la détente de
+Joule–Gay-Lussac de l'atelier 1 (aucun travail, aucun transfert thermique,
+ΔU = 0). Chaque pression partielle est mesurée indépendamment par les
+chocs des disques de sa propre couleur ; après retrait, chacune est divisée
+par deux (le volume double) mais leur somme (pression totale) reste
+inchangée — la loi de Dalton. Encadré « prédis » avant le retrait (réponse
+attendue : chaque pression diminue).
+
+**Bogue de mesure corrigé en session** : la première version ne comptait
+l'impulsion que sur une seule paroi par gaz (par symétrie avec la pression
+principale de l'atelier, mesurée uniquement sur le piston). Avec seulement
+60 particules par gaz, et une densité divisée par deux après le mélange,
+cette mesure était bien trop bruitée : les valeurs affichées oscillaient
+entre 0,00 et des valeurs bien supérieures à l'attendu, sans converger
+visiblement en quelques secondes. Corrigé en comptant l'impulsion sur les
+**deux** parois qui confinent chaque gaz (légitime ici, contrairement à la
+pression principale où une seule paroi — le piston — correspond à un vrai
+choix pédagogique de jauge physique unique), en augmentant le nombre de
+particules par gaz (60 → 80) et la fenêtre glissante (90 → 150 images).
+Deuxième bogue (de présentation, pas de simulation) : la case « P totale
+avant » sommait les deux pressions des compartiments séparés (double de la
+valeur réelle), alors que la bonne comparaison est la valeur commune d'un
+seul compartiment (puisque les deux étaient égaux avant le mélange) contre
+la somme des deux pressions partielles après — corrigé, vérifié en session
+que les deux valent alors bien le même nombre (0,23 et 0,23 lors du dernier
+test). 149/149 tests toujours au vert (aucun test automatisé n'a encore été
+écrit spécifiquement pour cette simulation, contrairement aux quizz des
+autres ateliers).

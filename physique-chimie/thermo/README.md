@@ -117,6 +117,22 @@ explication) que les modules IR et RMN : `js/grading-engine.js` et
 convention de duplication que le reste du site : chaque module reste
 autonome), questions dans `data/quiz-gaz-parfait.js`.
 
+**Deuxième simulation : loi de Dalton, pressions partielles.** Deux gaz
+différents (disques ocre et bleus, 80 particules chacun, mêmes collisions
+élastiques), d'abord séparés par une cloison fixe (chaque compartiment a le
+même volume et la même pression initiale). Un bouton « Retirer la cloison »
+déclenche le mélange (modèle identique à la détente de Joule–Gay-Lussac :
+aucun travail, aucun transfert thermique, ΔU = 0) ; chaque pression
+partielle, mesurée indépendamment par les chocs des disques de sa propre
+couleur, est alors divisée par deux (le volume accessible double), mais leur
+somme — la pression totale — reste inchangée, ce qui illustre la loi de
+Dalton $P_{totale} = \sum_i P_i$. Un encadré « prédis » précède le retrait
+de la cloison. Mesure des pressions partielles sur **les deux parois** qui
+confinent chaque gaz (pas une seule, contrairement à la pression principale
+de l'atelier) : avec seulement 80 particules par gaz, se limiter à une
+paroi rendait la mesure bien trop bruitée pour que la division par deux
+soit lisible.
+
 ### Atelier 1 — D'où vient l'énergie interne ?
 
 (Fichier `js/atelier-5.js`, enregistré sous l'id interne `atelier-5` — seul
