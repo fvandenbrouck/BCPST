@@ -155,7 +155,15 @@ couleur sur les parois gauche et mobile), plus leur somme $P_{totale}$ et
 la vérification $P_{ocre}/P_{totale} = x_{ocre}$. Un encadré « prédis »
 illustre l'indépendance des pressions partielles : augmenter $n_{ocre}$ à
 $V$, $T$ et $n_{bleu}$ fixés ne change pas $P_{bleu}$ (vérifié en session :
-$P_{bleu}$ reste à 0,06 u.a. quand $n_{ocre}$ passe de 60 à 100).
+$P_{bleu}$ reste à 0,06 u.a. quand $n_{ocre}$ passe de 60 à 100). Les
+pressions affichées sont des **moyennes stables**, pas des mesures qui
+tremblent à l'image près : fenêtre glissante de 10 s (bien plus longue que
+dans les deux premières simulations, qui ont chacune un repère fixe —
+« attendue » ou un retrait de cloison — pour donner du sens à une mesure
+bruitée ; ici la simulation tourne en continu, sans un tel repère) et
+texte réaffiché seulement deux fois par seconde. Un changement de curseur
+T ou Volume vide d'abord cette fenêtre, pour ne pas mélanger un moment
+l'ancien et le nouveau réglage dans la même moyenne.
 
 **Quatrième simulation : gaz microscopique, fusionnée depuis l'ancien
 atelier « Gaz microscopique » (fichier `js/atelier-4.js`, supprimé).**

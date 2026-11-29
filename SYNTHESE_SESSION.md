@@ -3,7 +3,7 @@
 > **À lire en premier dans tout nouveau fil de discussion sur ce projet.**
 > Ce fichier documente l'état réel du projet, les arbitrages pris en cours de route (au-delà du cahier des charges initial) et les consignes à respecter pour continuer sans rupture. Le cahier des charges complet et stable est dans [`CAHIER_DES_CHARGES.md`](CAHIER_DES_CHARGES.md) (copie verbatim du brief initial, ne pas le modifier). **Ce fichier-ci doit être mis à jour à la fin de chaque session de travail** (nouveaux modules construits, nouvelles décisions, nouveaux points en attente).
 
-Dernière mise à jour : **2026-11-29** (question d'irréversibilité et simulation « mélange réglable », cf. §15 ci-dessous ; loi de Dalton : mesure « après » figée au lieu de continue, cf. §14 ; fusion de l'ancien atelier « Gaz microscopique » dans l'atelier 0, cf. §13 ; loi de Dalton ajoutée à l'atelier 0, cf. §12 ; réordonnancement des ateliers, cf. §11 ; ajout de l'atelier 5 le 2026-11-26, cf. §10 ; atelier 0 ajouté le même jour, cf. §9 ; le module lui-même a été ajouté le 2026-11-24, cf. §8 — ce fichier n'avait pas été mis à jour depuis la fin de la Phase 2 PC le 2026-08-22 avant cela, alors que `git log` montre que plusieurs modules ont été construits entre-temps sans mise à jour correspondante de ce fichier : RMN du proton, Spectroscopie infrarouge, 60 exercices de nomenclature, identification par prénom. **Se fier à `git log --oneline` et à `assets/js/modules-registry.js` pour l'état réel du dépôt, pas uniquement à ce fichier**, tant que ces modules n'auront pas été documentés ici rétroactivement.).
+Dernière mise à jour : **2026-11-29** (mélange réglable : pressions stables au lieu de bruitées, cf. §16 ci-dessous ; question d'irréversibilité et simulation « mélange réglable », cf. §15 ; loi de Dalton : mesure « après » figée au lieu de continue, cf. §14 ; fusion de l'ancien atelier « Gaz microscopique » dans l'atelier 0, cf. §13 ; loi de Dalton ajoutée à l'atelier 0, cf. §12 ; réordonnancement des ateliers, cf. §11 ; ajout de l'atelier 5 le 2026-11-26, cf. §10 ; atelier 0 ajouté le même jour, cf. §9 ; le module lui-même a été ajouté le 2026-11-24, cf. §8 — ce fichier n'avait pas été mis à jour depuis la fin de la Phase 2 PC le 2026-08-22 avant cela, alors que `git log` montre que plusieurs modules ont été construits entre-temps sans mise à jour correspondante de ce fichier : RMN du proton, Spectroscopie infrarouge, 60 exercices de nomenclature, identification par prénom. **Se fier à `git log --oneline` et à `assets/js/modules-registry.js` pour l'état réel du dépôt, pas uniquement à ce fichier**, tant que ces modules n'auront pas été documentés ici rétroactivement.).
 
 ---
 
@@ -649,3 +649,30 @@ prédiction attendue de l'encadré « prédis ») tandis que $P_{ocre}$ et
 $x_{ocre}$ augmentent bien ; affichage mobile (375 px) correct ; 149/149
 tests toujours au vert (aucun test automatisé dédié à cette simulation,
 comme pour la loi de Dalton).
+
+## 16. Mélange réglable : pressions stables au lieu de bruitées — 2026-11-29
+
+Retour utilisateur : les pressions de la simulation « mélange réglable »
+doivent être des moyennes non fluctuantes. Contrairement à la simulation
+« cloison retirée » (qui a un geste net — retirer la cloison — et un état
+d'équilibre final bien défini à figer), celle-ci tourne en continu sans
+transition identifiable : « figer » une seule fois n'aurait pas de sens, il
+fallait une moyenne glissante assez longue pour paraître stable en continu.
+
+**Corrigé** : `MIX_WINDOW` passe de 150 à 600 images (10 s, bien plus que
+`DALTON_WINDOW`) ; le texte affiché n'est recalculé et réécrit qu'une image
+sur `MIX_DISPLAY_EVERY` = 30 (deux fois par seconde), la moyenne glissante
+continuant, elle, d'être mise à jour à chaque image en arrière-plan. Un
+changement des curseurs T ou Volume vide la fenêtre (`impulseOcreMix` /
+`impulseBleuMix` remis à `[]`), pour éviter que l'ancien et le nouveau
+réglage restent mélangés dans la moyenne pendant plusieurs secondes après
+un changement de curseur (les curseurs $n_{ocre}$/$n_{bleu}$ le faisaient
+déjà, via `initMix()`).
+
+Vérifié en session : deux lectures à moins d'une seconde d'écart montrent
+exactement le même nombre (0,07/0,05/0,12) ; sur 18 s, dérive résiduelle de
+±0,01-0,02 seulement (bruit statistique inévitable avec 100 particules,
+très inférieur aux sauts observés auparavant à chaque image) ; un
+changement de T (1,5 → 3,0) fait bien doubler les pressions affichées en
+quelques secondes, sans période de transition confuse ; 149/149 tests
+toujours au vert.

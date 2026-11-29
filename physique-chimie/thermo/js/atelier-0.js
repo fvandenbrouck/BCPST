@@ -74,7 +74,8 @@
   const DALTON_SETTLE_FRAMES = 900; // 15 s à 60 fps : délai laissé à la diffusion avant de figer la pression « après »
 
   const MIX_H = 300;
-  const MIX_WINDOW = 150; // même choix que DALTON_WINDOW (peu de particules par gaz)
+  const MIX_WINDOW = 600; // moyenne sur 10 s : beaucoup plus long que DALTON_WINDOW pour afficher des pressions stables (pas de bouton de mélange ici, la simulation tourne en continu)
+  const MIX_DISPLAY_EVERY = 30; // ne rafraîchit l'affichage qu'une fois toutes les 0,5 s, pour que le nombre ne tremble pas à l'image près
 
   const MIC_WINDOW_FRAMES = 40; // fenêtre glissante pour la pression qualitative (~0,66 s à 60 fps)
   const MIC_HIST_VMAX = 9; // échelle fixe de l'histogramme qualitatif (curseur agitation : 0,3 à 3,0)
@@ -282,6 +283,8 @@
     }
     let particlesMix = [];
     let impulseOcreMix = [], impulseBleuMix = [];
+    let frameCountMix = 0;
+    let mixDisplayCache = { pOcre: 0, pBleu: 0, pTotal: 0, verif: null };
     let mixCanvas, mixCtx;
 
     function pistonXMix() { return CANVAS_W * STATE.atelier0.mix.volume; }
@@ -304,6 +307,8 @@
         }
       });
       impulseOcreMix = []; impulseBleuMix = [];
+      frameCountMix = 0;
+      mixDisplayCache = { pOcre: 0, pBleu: 0, pTotal: 0, verif: null };
     }
 
     function mixArea() { return pistonXMix() * MIX_H; }
@@ -387,17 +392,30 @@
       const el = (id) => mount.querySelector(id);
       const nTotal = mixInput.nOcre + mixInput.nBleu;
       const xOcre = mixInput.nOcre / nTotal, xBleu = mixInput.nBleu / nTotal;
-      const pOcre = pMixMeasured(impulseOcreMix), pBleu = pMixMeasured(impulseBleuMix);
-      const pTotal = pOcre + pBleu;
       if (el('#mix-n-ocre-val')) el('#mix-n-ocre-val').textContent = mixInput.nOcre;
       if (el('#mix-n-bleu-val')) el('#mix-n-bleu-val').textContent = mixInput.nBleu;
       if (el('#mix-x-ocre')) el('#mix-x-ocre').textContent = xOcre.toFixed(2);
       if (el('#mix-x-bleu')) el('#mix-x-bleu').textContent = xBleu.toFixed(2);
       if (el('#mix-x-ocre-bis')) el('#mix-x-ocre-bis').textContent = xOcre.toFixed(2);
-      if (el('#mix-p-ocre')) el('#mix-p-ocre').textContent = pOcre.toFixed(2);
-      if (el('#mix-p-bleu')) el('#mix-p-bleu').textContent = pBleu.toFixed(2);
-      if (el('#mix-p-total')) el('#mix-p-total').textContent = pTotal.toFixed(2);
-      if (el('#mix-verif')) el('#mix-verif').textContent = pTotal > 1e-6 ? (pOcre / pTotal).toFixed(2) : '—';
+
+      // Les pressions ne sont recalculées et réaffichées qu'une fois toutes
+      // les MIX_DISPLAY_EVERY images (la moyenne glissante, elle, continue
+      // d'être mise à jour à chaque image dans stepMix) : avec une fenêtre
+      // de 10 s, l'écart d'une image à l'autre est de toute façon
+      // négligeable, mais rafraîchir le texte moins souvent évite tout
+      // tremblement visuel du nombre affiché.
+      frameCountMix++;
+      if (frameCountMix % MIX_DISPLAY_EVERY === 0) {
+        const pOcre = pMixMeasured(impulseOcreMix), pBleu = pMixMeasured(impulseBleuMix);
+        mixDisplayCache = {
+          pOcre, pBleu, pTotal: pOcre + pBleu,
+          verif: (pOcre + pBleu) > 1e-6 ? pOcre / (pOcre + pBleu) : null
+        };
+      }
+      if (el('#mix-p-ocre')) el('#mix-p-ocre').textContent = mixDisplayCache.pOcre.toFixed(2);
+      if (el('#mix-p-bleu')) el('#mix-p-bleu').textContent = mixDisplayCache.pBleu.toFixed(2);
+      if (el('#mix-p-total')) el('#mix-p-total').textContent = mixDisplayCache.pTotal.toFixed(2);
+      if (el('#mix-verif')) el('#mix-verif').textContent = mixDisplayCache.verif === null ? '—' : mixDisplayCache.verif.toFixed(2);
     }
 
     // ---- Gaz microscopique (qualitatif, fusionné depuis l'ancien atelier 5) ----
@@ -1100,6 +1118,11 @@
       mount.querySelector('#mix-T').addEventListener('input', (ev) => {
         STATE.atelier0.mix.T = parseFloat(ev.target.value);
         mount.querySelector('#mix-val-T').textContent = STATE.atelier0.mix.T.toFixed(1);
+        // On repart d'une moyenne vide : sinon la fenêtre de 10 s mélangerait
+        // encore longtemps l'ancien et le nouveau réglage, et l'affichage
+        // (déjà peu rafraîchi) donnerait une impression de valeur figée au
+        // mauvais réglage pendant plusieurs secondes.
+        impulseOcreMix = []; impulseBleuMix = [];
         persist();
       });
       mount.querySelector('#mix-volume').addEventListener('input', (ev) => {
@@ -1108,6 +1131,7 @@
         mount.querySelector('#mix-val-volume').textContent = (mixInput.volume * 100).toFixed(0) + ' %';
         const w = pistonXMix();
         particlesMix.forEach(p => { if (p.x > w - R) p.x = w - R; });
+        impulseOcreMix = []; impulseBleuMix = [];
         persist();
       });
       mount.querySelector('#mix-n-ocre').addEventListener('input', (ev) => {
