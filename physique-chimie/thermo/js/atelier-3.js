@@ -1,5 +1,5 @@
 /*
- * Atelier 3 — « Frontières et bilan ». Deux parties : un explorateur
+ * Atelier 4 — « Frontières et bilan ». Deux parties : un explorateur
  * système/frontières (isolé, fermé, ouvert ; échanges possibles ; forme du
  * premier principe), puis trois exercices guidés corrigés.
  */

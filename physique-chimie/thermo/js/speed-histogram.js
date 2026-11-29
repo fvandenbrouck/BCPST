@@ -2,7 +2,7 @@
  * Composant partagé : histogramme des vitesses individuelles d'un ensemble
  * de particules, dessiné sur un <canvas> 2D, avec la moyenne ⟨v⟩ (ligne) et
  * une bande ⟨v⟩ ± σ (écart-type). Utilisé par l'atelier 0 (gaz parfait) et
- * l'atelier 4 (gaz microscopique). Aucune dépendance au DOM au-delà du
+ * l'atelier 5 (gaz microscopique). Aucune dépendance au DOM au-delà du
  * contexte 2D fourni par l'appelant.
  */
 (function () {

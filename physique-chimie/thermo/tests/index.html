@@ -186,7 +186,7 @@
       { nom: '5 — adiabatique + isobare', dU: segAD.dU + segDB.dU }
     ];
     chemins.forEach(c => {
-      assert('Atelier 2, chemin ' + c.nom + ' : ΔU indépendant du chemin (= 0)', approxAbs(c.dU, 0, 0.5), 'obtenu ' + c.dU.toFixed(3));
+      assert('Atelier 3, chemin ' + c.nom + ' : ΔU indépendant du chemin (= 0)', approxAbs(c.dU, 0, 0.5), 'obtenu ' + c.dU.toFixed(3));
     });
   })();
 
@@ -246,11 +246,11 @@
     });
   }
 
-  // ============================================================ QUIZZ ATELIER 5
+  // ============================================================ QUIZZ ATELIER 1 (énergie interne, js/atelier-5.js)
   if (window.THERMO_QUIZ_ENERGIE_INTERNE && window.GradingEngine) {
     const Q = window.THERMO_QUIZ_ENERGIE_INTERNE;
     const ids = Q.map(q => q.id);
-    assert('Quizz atelier 5 : identifiants uniques', ids.length === new Set(ids).size);
+    assert('Quizz atelier 1 : identifiants uniques', ids.length === new Set(ids).size);
     Q.forEach(q => {
       assert('Quizz ' + q.id + ' : énoncé non vide', !!q.enonce && q.enonce.length > 0);
       assert('Quizz ' + q.id + ' : explication non vide', !!q.explication && q.explication.length > 0);

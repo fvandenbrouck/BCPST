@@ -1,5 +1,5 @@
 /*
- * Questions du quizz de l'atelier 5 (énergie interne). Rendu via
+ * Questions du quizz de l'atelier 1 (énergie interne). Rendu via
  * window.QuestionUI.renderPracticeExercise (js/ui-components.js) et corrigé
  * via window.GradingEngine (js/grading-engine.js) — même mécanique que les
  * exercices d'entraînement des modules IR et RMN et que le quizz de
@@ -71,7 +71,7 @@ window.THERMO_QUIZ_ENERGIE_INTERNE = [
       "Le même raisonnement d'équipartition s'applique : chaque degré de liberté de translation porte (1/2)RT par mole.",
       "En 3D, il y a 3 degrés de liberté de translation (et non 2 comme dans la simulation 2D)."
     ],
-    explication: "Le théorème d'équipartition attribue (1/2)RT par mole à chaque degré de liberté de translation. En 3D, un gaz parfait monoatomique a 3 degrés de liberté de translation, d'où U = (3/2)nRT et C_v = (3/2)R — c'est la formule déjà utilisée dans les ateliers 1 à 3 de ce module."
+    explication: "Le théorème d'équipartition attribue (1/2)RT par mole à chaque degré de liberté de translation. En 3D, un gaz parfait monoatomique a 3 degrés de liberté de translation, d'où U = (3/2)nRT et C_v = (3/2)R — c'est la formule déjà utilisée dans les ateliers 2 à 4 de ce module."
   },
   {
     id: 'ei-q6',

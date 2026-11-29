@@ -1,5 +1,5 @@
 /*
- * Atelier 4 — « Gaz microscopique ». Simulation 2D qualitative de disques
+ * Atelier 5 — « Gaz microscopique ». Simulation 2D qualitative de disques
  * durs dans une boîte à paroi mobile (curseurs agitation/volume), avec
  * mesure de pression par les chocs sur les parois et option d'interaction
  * attractive (Lennard-Jones simplifié). Explicitement qualitative : un

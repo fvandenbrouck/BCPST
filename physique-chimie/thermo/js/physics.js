@@ -56,7 +56,7 @@
     return { Pi, Vi, Ti, Pf: Pa, Vf, Tf, W, Q, dU, dH };
   }
 
-  // ---------------------------------------------------------------- SEGMENTS QUASI-STATIQUES (atelier 2)
+  // ---------------------------------------------------------------- SEGMENTS QUASI-STATIQUES (atelier 3)
   function segmentIsotherme(Vi, Vf, T) { return isotherme(Vi, Vf, T); }
 
   function segmentIsobare(Pi, Vi, Ti, Vf, Cv) {
@@ -106,7 +106,7 @@
     return W;
   }
 
-  // ---------------------------------------------------------------- ISOCHORE / ISOBARE PILOTÉS PAR Q (atelier 1)
+  // ---------------------------------------------------------------- ISOCHORE / ISOBARE PILOTÉS PAR Q (atelier 2)
   function isochoreFromQ(Pi, Vi, Ti, Q, Cv) {
     const Tf = Ti + Q / Cv;
     const Pf = pressionDe(Vi, Tf);
@@ -130,7 +130,7 @@
     return { Pi, Vi, Ti, Pf, Vf, Tf: Ti, W: 0, Q: 0, dU: 0, dH: null };
   }
 
-  // ---------------------------------------------------------------- CHEMIN LIBRE (atelier 2)
+  // ---------------------------------------------------------------- CHEMIN LIBRE (atelier 3)
   // points : [{P, V}, ...] en unités SI, dans l'ordre de parcours. Travail
   // élémentaire de chaque segment par la méthode des trapèzes (-∫P dV),
   // transfert thermique déduit du premier principe sur le segment.

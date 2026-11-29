@@ -3,7 +3,7 @@
 > **À lire en premier dans tout nouveau fil de discussion sur ce projet.**
 > Ce fichier documente l'état réel du projet, les arbitrages pris en cours de route (au-delà du cahier des charges initial) et les consignes à respecter pour continuer sans rupture. Le cahier des charges complet et stable est dans [`CAHIER_DES_CHARGES.md`](CAHIER_DES_CHARGES.md) (copie verbatim du brief initial, ne pas le modifier). **Ce fichier-ci doit être mis à jour à la fin de chaque session de travail** (nouveaux modules construits, nouvelles décisions, nouveaux points en attente).
 
-Dernière mise à jour : **2026-11-26** (ajout de l'atelier 5 du module Thermodynamique, cf. §10 ci-dessous ; atelier 0 ajouté le même jour, cf. §9 ; le module lui-même a été ajouté le 2026-11-24, cf. §8 — ce fichier n'avait pas été mis à jour depuis la fin de la Phase 2 PC le 2026-08-22 avant cela, alors que `git log` montre que plusieurs modules ont été construits entre-temps sans mise à jour correspondante de ce fichier : RMN du proton, Spectroscopie infrarouge, 60 exercices de nomenclature, identification par prénom. **Se fier à `git log --oneline` et à `assets/js/modules-registry.js` pour l'état réel du dépôt, pas uniquement à ce fichier**, tant que ces modules n'auront pas été documentés ici rétroactivement.).
+Dernière mise à jour : **2026-11-29** (réordonnancement des ateliers du module Thermodynamique, cf. §11 ci-dessous ; ajout de l'atelier 5 le 2026-11-26, cf. §10 ; atelier 0 ajouté le même jour, cf. §9 ; le module lui-même a été ajouté le 2026-11-24, cf. §8 — ce fichier n'avait pas été mis à jour depuis la fin de la Phase 2 PC le 2026-08-22 avant cela, alors que `git log` montre que plusieurs modules ont été construits entre-temps sans mise à jour correspondante de ce fichier : RMN du proton, Spectroscopie infrarouge, 60 exercices de nomenclature, identification par prénom. **Se fier à `git log --oneline` et à `assets/js/modules-registry.js` pour l'état réel du dépôt, pas uniquement à ce fichier**, tant que ces modules n'auront pas été documentés ici rétroactivement.).
 
 ---
 
@@ -463,3 +463,37 @@ retirée de la légende du graphe ΔU/ΔT de la simulation 3, qui s'en tient
 désormais à $\Delta U = C_v\Delta T$. Cette distinction ΔU/ΔH reste
 abordée ailleurs (question de quizz `ei-q4`), seule la légende du graphe en
 est débarrassée. 149/149 tests toujours au vert.*
+
+## 11. Réordonnancement des ateliers du module Thermodynamique — 2026-11-29
+
+Sur demande de l'utilisateur, l'atelier « D'où vient l'énergie interne ? »
+(fichier `js/atelier-5.js`) passe en position **1** (juste après l'atelier 0),
+et les quatre ateliers du premier principe (Piston/chemins, Tracer son
+chemin, Frontières, Gaz microscopique) glissent chacun d'un cran (2 à 5).
+Clarifié par une question à l'utilisateur en amont : son message disait
+« l'atelier sur l'énergie (atelier 4) », mais l'atelier 4 du code est
+« Gaz microscopique » — c'est bien l'atelier 5 (énergie interne) qui était
+visé, confirmé avant de commencer.
+
+**Implémentation** : seul le tableau `ATELIERS` de `js/app.js` est modifié
+(réordonné, champ `n` de chaque entrée changé) — **aucun fichier n'est
+renommé**, aucun `id` interne (`'atelier-N'`), aucune clé de persistance
+(`STATE.atelierN`) ne change. Le numéro affiché (URL `#/atelier/N`, titre de
+la carte d'accueil, onglet de nav) est entièrement découplé du nom de
+fichier et de l'id interne — c'est ce découplage qui rend le
+réordonnancement trivial et sans risque de régression sur les données
+persistées des utilisatrices.
+
+**Nettoyage de cohérence** : toutes les références textuelles à des numéros
+d'ateliers dans les commentaires de code et le texte affiché à l'écran
+(`js/atelier-0.js`, `js/atelier-5.js`, `js/physics.js`,
+`js/speed-histogram.js`, `data/quiz-energie-interne.js`, `tests/index.html`,
+`README.md`, `premier-principe.html`) ont été auditées (`grep`) et
+corrigées une par une pour refléter les nouveaux numéros affichés — un
+exemple révélateur : la phrase « L'atelier 4 est le seul à avoir une boucle
+`requestAnimationFrame` » était devenue fausse, puisque l'atelier énergie
+interne (désormais atelier 1) en a aussi une.
+
+Vérifié en session : ordre de navigation et des cartes d'accueil corrects,
+contenu de l'atelier 1 = énergie interne, contenu de l'atelier 5 = gaz
+microscopique, aucune erreur console, 149/149 tests toujours au vert.

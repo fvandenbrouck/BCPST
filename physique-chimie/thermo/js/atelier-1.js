@@ -1,5 +1,5 @@
 /*
- * Atelier 1 — « Piston, gaz et chemins ». Un piston enferme un gaz parfait
+ * Atelier 2 — « Piston, gaz et chemins ». Un piston enferme un gaz parfait
  * dans un cylindre horizontal ; l'étudiant choisit l'état initial, la
  * pression extérieure et le type d'évolution (brutale ou quasi-statique),
  * prédit le signe de W et de Q, puis observe le résultat calculé par

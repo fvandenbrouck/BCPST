@@ -1,11 +1,11 @@
 /*
- * Atelier 5 — « D'où vient l'énergie interne ? ». Ouvre la boîte noire U des
- * ateliers 1 à 4 : U est une somme d'énergies cinétiques microscopiques,
+ * Atelier 1 — « D'où vient l'énergie interne ? ». Ouvre la boîte noire U des
+ * ateliers 2 à 5 : U est une somme d'énergies cinétiques microscopiques,
  * U = Σ (1/2) m v² (disques durs, mêmes collisions élastiques que les
- * ateliers 0 et 4). En 2D (2 degrés de liberté de translation), l'équipartition
+ * ateliers 0 et 5). En 2D (2 degrés de liberté de translation), l'équipartition
  * donne U = N·k_B·T exactement (k_B = 1, m = 1 dans les unités du simulateur) ;
  * le texte fait explicitement le pont vers le résultat 3D du programme
- * (C_v = 3R/2 pour un monoatomique, déjà utilisé dans les ateliers 1 à 3).
+ * (C_v = 3R/2 pour un monoatomique, déjà utilisé dans les ateliers 2 à 4).
  *
  * Trois simulations indépendantes, trois rôles différents pour T :
  *  1. Compression à T fixée : un thermostat impose ⟨v²⟩ = 2T à chaque image
@@ -70,7 +70,7 @@
 
   // Collisions élastiques disque-disque (masses égales : on échange la
   // composante de vitesse portée par la ligne des centres) — code identique
-  // à celui des ateliers 0 et 4.
+  // à celui des ateliers 0 et 5.
   function resolveCollisions(particles) {
     for (let i = 0; i < particles.length; i++) {
       for (let j = i + 1; j < particles.length; j++) {
@@ -389,8 +389,8 @@
 
         <div class="card">
           <h3>Une somme d'énergies cinétiques</h3>
-          <p>Pour un gaz parfait, sans interaction entre particules, $$U = \\sum_i \\frac12 m v_i^2$$ Dans les trois simulations ci-dessous (disques durs, mêmes collisions élastiques que les ateliers 0 et 4), on la mesure directement en sommant l'énergie cinétique des 100 particules.</p>
-          <p class="m-meta">En 2D (2 degrés de liberté de translation), l'équipartition de l'énergie donne exactement $U = N k_B T$ (avec $m=1$, $k_B=1$ dans les unités du simulateur). En 3D (3 degrés de liberté), le même raisonnement donne $U = \\frac32 nRT$ pour une mole de monoatomique, d'où $C_v = \\frac32 R$ — la formule déjà utilisée dans les ateliers 1 à 3 (avec $nR = ${Physics.NR.toFixed(2)}$ J/K, cela donne $C_v = ${Physics.CV_MONO.toFixed(2)}$ J/K).</p>
+          <p>Pour un gaz parfait, sans interaction entre particules, $$U = \\sum_i \\frac12 m v_i^2$$ Dans les trois simulations ci-dessous (disques durs, mêmes collisions élastiques que les ateliers 0 et 5), on la mesure directement en sommant l'énergie cinétique des 100 particules.</p>
+          <p class="m-meta">En 2D (2 degrés de liberté de translation), l'équipartition de l'énergie donne exactement $U = N k_B T$ (avec $m=1$, $k_B=1$ dans les unités du simulateur). En 3D (3 degrés de liberté), le même raisonnement donne $U = \\frac32 nRT$ pour une mole de monoatomique, d'où $C_v = \\frac32 R$ — la formule déjà utilisée dans les ateliers 2 à 4 (avec $nR = ${Physics.NR.toFixed(2)}$ J/K, cela donne $C_v = ${Physics.CV_MONO.toFixed(2)}$ J/K).</p>
         </div>
 
         <div class="predict-box">

@@ -88,11 +88,11 @@ ateliers 0, 1 et 2.
 
 ### Atelier 0 — Découvrir la loi des gaz parfaits
 
-Précède les ateliers 1 à 4 (qui utilisent déjà PV = nRT sans l'avoir
+Précède les ateliers 1 à 5 (qui utilisent déjà PV = nRT sans l'avoir
 introduite) : équation d'état, et les trois lois particulières
 (Boyle-Mariotte, Gay-Lussac, Charles) obtenues en bloquant tour à tour une
 des trois grandeurs. Simulation de disques durs en collision élastique les
-uns avec les autres (même modèle que l'atelier 4) et avec les parois, dont
+uns avec les autres (même modèle que l'atelier 5) et avec les parois, dont
 un piston positionné directement par un curseur Volume/N — pas de mode
 « piston libre ». Ce sont les collisions particule-particule qui
 thermalisent réellement l'ensemble (la distribution des vitesses se reforme
@@ -103,7 +103,7 @@ paramètre d'entrée, jamais comme une mesure bruitée. Avec m = 1 et k_B = 1
 (unités choisies pour que R = 1 aussi), la théorie cinétique donne
 exactement P·A = N·T — un résultat qui ne dépend pas des collisions entre
 particules (seul le flux aux parois compte). Affichages : histogramme des vitesses (composant
-partagé avec l'atelier 4), jauge verticale de la force sur le piston
+partagé avec l'atelier 5), jauge verticale de la force sur le piston
 (fluctue choc par choc autour d'un repère fixe : la force attendue par la
 loi des gaz parfaits, pas une moyenne glissante des chocs mesurés),
 diagramme de Clapeyron avec
@@ -117,39 +117,14 @@ explication) que les modules IR et RMN : `js/grading-engine.js` et
 convention de duplication que le reste du site : chaque module reste
 autonome), questions dans `data/quiz-gaz-parfait.js`.
 
-### Les ateliers 1 à 4
+### Atelier 1 — D'où vient l'énergie interne ?
 
-1. **Piston, gaz et chemins** — état initial réglable, choix du gaz,
-   évolution brutale (Q imposé ou thermostat) ou quasi-statique
-   (isotherme/isobare/isochore/adiabatique réversible), bilan écrit en LaTeX.
-2. **Tracer son chemin de A à B** — cinq chemins quasi-statiques prédéfinis
-   (A = P₀,V₀,T₀ ; B = P₀/2,2V₀,T₀) + un chemin libre à main levée (pointer
-   events sur le diagramme, calcul par trapèzes). Tableau comparatif
-   cumulatif : W et Q dépendent du chemin, ΔU jamais.
-3. **Frontières et bilan** — explorateur système/frontières (mobile ?
-   diatherme ? perméable à la matière ? conducteur électrique pour un fil),
-   classification isolé/fermé/ouvert, forme dynamique du premier principe,
-   puis 3 exercices guidés corrigés.
-4. **Gaz microscopique** — simulation 2D qualitative (canvas, ~150 disques
-   durs, collisions élastiques), curseurs agitation/volume, pression mesurée
-   par les chocs comparée à la tendance P ∝ T/V, option d'interaction
-   attractive simplifiée (Lennard-Jones). À côté de l'animation, un
-   histogramme des vitesses individuelles (canvas) se met à jour en temps
-   réel, avec la moyenne ⟨v⟩ (ligne) et une bande ⟨v⟩ ± σ (écart-type) pour
-   visualiser la dispersion des vitesses. Son axe des vitesses est fixe
-   (0 à 9, cohérent avec la plage du curseur agitation) plutôt que
-   recalculé à chaque image, pour que la moyenne et l'écart-type se
-   déplacent visiblement quand on manipule le curseur. L'atelier 4 est le seul à avoir
-   une boucle `requestAnimationFrame` : son `render()` retourne une fonction
-   `destroy()` que `js/app.js` appelle avant de changer de page, pour éviter
-   toute double boucle.
-
-### Atelier 5 — D'où vient l'énergie interne ?
-
-Ouvre la boîte noire U des ateliers 1 à 4 : U est une somme d'énergies
-cinétiques microscopiques, $U = \sum_i \frac12 m v_i^2$ (disques durs, mêmes
-collisions élastiques que les ateliers 0 et 4). Trois simulations
-indépendantes, chacune donnant un rôle différent à T :
+(Fichier `js/atelier-5.js`, enregistré sous l'id interne `atelier-5` — seul
+son rang d'affichage a changé, pas son nom de fichier ni sa clé de
+persistance `STATE.atelier5`.) Ouvre la boîte noire U des ateliers 2 à 5 : U
+est une somme d'énergies cinétiques microscopiques, $U = \sum_i \frac12 m
+v_i^2$ (disques durs, mêmes collisions élastiques que les ateliers 0 et 5).
+Trois simulations indépendantes, chacune donnant un rôle différent à T :
 
 1. **Compression à T fixée** — un thermostat impose ⟨v²⟩ = 2T à chaque image
    (T est un réglage, comme dans l'atelier 0) : un graphe à échelle fixe
@@ -183,8 +158,46 @@ indépendantes, chacune donnant un rôle différent à T :
 En 2D (2 degrés de liberté de translation), l'équipartition donne exactement
 U = N·k_B·T (k_B = 1, m = 1) ; le texte fait le pont vers le résultat 3D du
 programme (3 degrés de liberté, C_v = 3R/2 pour un monoatomique, déjà utilisé
-dans les ateliers 1 à 3). Un quizz de 6 questions (`data/quiz-energie-interne.js`)
+dans les ateliers 2 à 4). Un quizz de 6 questions (`data/quiz-energie-interne.js`)
 clôt l'atelier, même mécanique socratique que les autres quizz du module.
+Cet atelier et l'atelier 5 (ci-dessous) sont les deux seuls à avoir une
+boucle `requestAnimationFrame` : leur `render()` retourne une fonction
+`destroy()` que `js/app.js` appelle avant de changer de page, pour éviter
+toute double boucle.
+
+### Les ateliers 2 à 5
+
+2. **Piston, gaz et chemins** (fichier `js/atelier-1.js`) — état initial
+   réglable, choix du gaz, évolution brutale (Q imposé ou thermostat) ou
+   quasi-statique (isotherme/isobare/isochore/adiabatique réversible), bilan
+   écrit en LaTeX.
+3. **Tracer son chemin de A à B** (fichier `js/atelier-2.js`) — cinq chemins
+   quasi-statiques prédéfinis (A = P₀,V₀,T₀ ; B = P₀/2,2V₀,T₀) + un chemin
+   libre à main levée (pointer events sur le diagramme, calcul par
+   trapèzes). Tableau comparatif cumulatif : W et Q dépendent du chemin, ΔU
+   jamais.
+4. **Frontières et bilan** (fichier `js/atelier-3.js`) — explorateur
+   système/frontières (mobile ? diatherme ? perméable à la matière ?
+   conducteur électrique pour un fil), classification isolé/fermé/ouvert,
+   forme dynamique du premier principe, puis 3 exercices guidés corrigés.
+5. **Gaz microscopique** (fichier `js/atelier-4.js`) — simulation 2D
+   qualitative (canvas, ~150 disques durs, collisions élastiques), curseurs
+   agitation/volume, pression mesurée par les chocs comparée à la tendance
+   P ∝ T/V, option d'interaction attractive simplifiée (Lennard-Jones). À
+   côté de l'animation, un histogramme des vitesses individuelles (canvas)
+   se met à jour en temps réel, avec la moyenne ⟨v⟩ (ligne) et une bande
+   ⟨v⟩ ± σ (écart-type) pour visualiser la dispersion des vitesses. Son axe
+   des vitesses est fixe (0 à 9, cohérent avec la plage du curseur
+   agitation) plutôt que recalculé à chaque image, pour que la moyenne et
+   l'écart-type se déplacent visiblement quand on manipule le curseur.
+
+Les noms de fichiers (`atelier-0.js` à `atelier-5.js`), les clés internes
+(`id: 'atelier-N'`) et les clés de persistance (`STATE.atelierN`) **ne
+correspondent plus au numéro affiché** depuis que l'atelier énergie interne
+(fichier `atelier-5.js`) a été déplacé en position 1 : seul le tableau
+`ATELIERS` de `js/app.js` (champ `n`) détermine l'ordre et le numéro
+affichés, par une simple réorganisation de ce tableau — aucun fichier n'a
+été renommé.
 
 Chaque atelier commence par un encadré « pont » (ce que l'étudiante a vu au
 lycée → ce qu'elle retrouvera en BCPST1) et suit la pédagogie
@@ -232,8 +245,8 @@ l'adresse de la vidéo.
 des charges (détente isotherme, détentes/compressions brutales, chauffages
 isochore/isobare, segments adiabatiques avec vérification numérique
 −∫P dV ≈ C_v·ΔT, cohérence ΔU = W + Q, indépendance de ΔU au chemin dans
-l'atelier 2) ainsi que l'intégrité du catalogue de vidéos et des questions des
-quizz des ateliers 0 et 5 (via `GradingEngine`). **149/149 tests réussis** lors de
+l'atelier 3) ainsi que l'intégrité du catalogue de vidéos et des questions des
+quizz des ateliers 0 et 1 (via `GradingEngine`). **149/149 tests réussis** lors de
 la dernière exécution.
 
 ## Instructions pour lancer localement l'application

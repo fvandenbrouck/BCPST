@@ -1,5 +1,5 @@
 /*
- * Atelier 2 — « Tracer son chemin de A à B ». A = (P0,V0,T0), B = (P0/2,2V0,T0)
+ * Atelier 3 — « Tracer son chemin de A à B ». A = (P0,V0,T0), B = (P0/2,2V0,T0)
  * (même température : T_A = T_B = T0). Cinq chemins quasi-statiques
  * prédéfinis + un chemin libre tracé à main levée, plus l'évolution brutale
  * de référence contre P_a = P0/2. Message pédagogique central : W et Q

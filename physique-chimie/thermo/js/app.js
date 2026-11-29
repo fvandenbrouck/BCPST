@@ -1,6 +1,6 @@
 /*
  * Routeur et orchestration de l'application Thermodynamique. Navigation par
- * hash (#/accueil, #/atelier/1 à #/atelier/4, #/videos). Chaque atelier est
+ * hash (#/accueil, #/atelier/0 à #/atelier/5, #/videos). Chaque atelier est
  * un module indépendant enregistré dans window.ThermoAteliers[id], avec une
  * fonction render(body, ctx) — ctx expose l'état partagé, la persistance et
  * les utilitaires communs (physique, diagramme, vidéos).
@@ -8,7 +8,7 @@
 (function () {
   let STATE = window.ThermoStorage.load();
   const root = document.getElementById('app');
-  let currentDestroy = null; // nettoyage d'un atelier avec boucle d'animation (atelier 4)
+  let currentDestroy = null; // nettoyage d'un atelier avec boucle d'animation (simulations microscopiques)
 
   function persist() { window.ThermoStorage.save(STATE); }
   function escapeXml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -24,11 +24,11 @@
 
   const ATELIERS = [
     { id: 'atelier-0', n: 0, titre: 'Découvrir la loi des gaz parfaits' },
-    { id: 'atelier-1', n: 1, titre: 'Piston, gaz et chemins' },
-    { id: 'atelier-2', n: 2, titre: 'Tracer son chemin de A à B' },
-    { id: 'atelier-3', n: 3, titre: 'Frontières et bilan' },
-    { id: 'atelier-4', n: 4, titre: 'Gaz microscopique' },
-    { id: 'atelier-5', n: 5, titre: "D'où vient l'énergie interne ?" }
+    { id: 'atelier-5', n: 1, titre: "D'où vient l'énergie interne ?" },
+    { id: 'atelier-1', n: 2, titre: 'Piston, gaz et chemins' },
+    { id: 'atelier-2', n: 3, titre: 'Tracer son chemin de A à B' },
+    { id: 'atelier-3', n: 4, titre: 'Frontières et bilan' },
+    { id: 'atelier-4', n: 5, titre: 'Gaz microscopique' }
   ];
 
   function topNav(current) {
@@ -79,7 +79,7 @@
     body.innerHTML = `
       <div class="card">
         <h3>Thermodynamique : travail, transfert thermique et bilans</h3>
-        <p>Ce module accompagne une série de vidéos de cours : il sert à manipuler, prédire et comparer — pas à remplacer le cours. Six ateliers, de la loi des gaz parfaits à l'origine microscopique de l'énergie interne.</p>
+        <p>Ce module accompagne une série de vidéos de cours : il sert à manipuler, prédire et comparer — pas à remplacer le cours. Six ateliers : la loi des gaz parfaits, l'origine microscopique de l'énergie interne, puis le premier principe et ses applications (piston, chemins, frontières, gaz microscopique).</p>
         <p class="m-meta">Programme BCPST1, thème E — système thermodynamique, gaz parfait, premier principe, enthalpie (codes E.1, E.2).</p>
       </div>
       <div class="module-grid">${cards}</div>

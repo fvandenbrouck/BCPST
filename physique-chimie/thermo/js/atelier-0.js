@@ -1,11 +1,11 @@
 /*
  * Atelier 0 — « Découvrir la loi des gaz parfaits ». Introduit l'équation
  * d'état PV = nRT et les trois lois particulières (Boyle-Mariotte,
- * Gay-Lussac, Charles) avant les ateliers 1 à 4, qui utilisent déjà PV = nRT
+ * Gay-Lussac, Charles) avant les ateliers 1 à 5, qui utilisent déjà PV = nRT
  * sans l'avoir démontrée.
  *
  * Simulation : disques durs en collision élastique les uns avec les autres
- * (même modèle que l'atelier 4) et avec les parois, dont une paroi mobile
+ * (même modèle que l'atelier 5) et avec les parois, dont une paroi mobile
  * (le piston) positionnée directement par un curseur Volume/N — pas de mode
  * « piston libre » : la pression n'est jamais imposée, seulement mesurée.
  * Les collisions particule-particule sont ce qui thermalise réellement
@@ -20,10 +20,10 @@
  * dépend pas des collisions entre particules (seul le flux aux parois
  * compte). On affiche une seule pression, MESURÉE par les chocs sur le
  * piston, volontairement bruitée (elle fluctue autour de sa valeur
- * attendue, comme une vraie mesure) — contrairement à l'atelier 4,
+ * attendue, comme une vraie mesure) — contrairement à l'atelier 5,
  * qualitatif, qui ne comparait qu'une tendance.
  *
- * Unités d'affichage : arbitraires (comme l'atelier 4), choisies pour que
+ * Unités d'affichage : arbitraires (comme l'atelier 5), choisies pour que
  * V/N et P restent dans des plages lisibles. DISPLAY_K est un facteur
  * d'échelle d'affichage sans signification physique (voir son usage).
  */
